@@ -31,7 +31,7 @@ fn exists(p: &str) -> bool { std::path::Path::new(p).exists() }
 
 // Which Zenith apps are already on this computer: installed programs (Windows uninstall list, Linux packages,
 // Mac Applications), their data folders and running processes. Returns app id -> version ("" when unknown).
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, Clone)]
 struct Hint { id: String, #[serde(default)] names: Vec<String>, #[serde(default)] dirs: Vec<String>, #[serde(default)] procs: Vec<String> }
 
 fn expand(p: &str) -> String {
@@ -69,6 +69,52 @@ fn programs() -> Vec<(String, String)> {
         for e in rd.flatten() { if let Some(n) = e.file_name().to_str().and_then(|n| n.strip_suffix(".app")) { out.push((n.to_string(), String::new())); } }
     }
     out
+}
+
+// Uninstall a Zenith app: runs its own uninstaller (Windows), removes the package (Linux) or moves it to the Trash (Mac).
+// Portable apps have no uninstaller: returns "portable:<path of the running exe>" so Hub can show the folder.
+#[tauri::command]
+fn uninstall(hint: Hint) -> Result<String, String> {
+    #[cfg(windows)]
+    {
+        use winreg::{enums::*, RegKey};
+        for (root, path) in [(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall")] {
+            let Ok(key) = RegKey::predef(root).open_subkey(path) else { continue };
+            for sub in key.enum_keys().flatten() {
+                let Ok(k) = key.open_subkey(&sub) else { continue };
+                let name: String = k.get_value("DisplayName").unwrap_or_default();
+                if !hint.names.iter().any(|w| name.eq_ignore_ascii_case(w)) { continue; }
+                let cmd: String = k.get_value("UninstallString").map_err(|_| "This app has no uninstaller.".to_string())?;
+                use std::os::windows::process::CommandExt;
+                std::process::Command::new("cmd").raw_arg(format!("/C \"{cmd}\"")).creation_flags(0x0800_0000).spawn().map_err(|e| e.to_string())?;
+                return Ok("started".into());
+            }
+        }
+    }
+    #[cfg(target_os = "linux")]
+    for n in &hint.names {
+        if std::process::Command::new("dpkg-query").args(["-W", n]).output().map(|o| o.status.success()).unwrap_or(false) {
+            let ok = std::process::Command::new("pkexec").args(["apt-get", "remove", "-y", n]).status().map(|s| s.success()).unwrap_or(false);
+            return if ok { Ok("done".into()) } else { Err("Removing it was cancelled or failed.".into()) };
+        }
+    }
+    #[cfg(target_os = "macos")]
+    for n in &hint.names {
+        let app = format!("/Applications/{n}.app");
+        if exists(&app) {
+            let ok = std::process::Command::new("osascript").args(["-e", &format!("tell application \"Finder\" to delete POSIX file \"{app}\"")]).status().map(|s| s.success()).unwrap_or(false);
+            return if ok { Ok("done".into()) } else { Err("Couldn't move it to the Trash.".into()) };
+        }
+    }
+    let mut sys = sysinfo::System::new();
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    for p in sys.processes().values() {
+        let n = p.name().to_string_lossy().to_lowercase();
+        if hint.procs.iter().any(|w| n.trim_end_matches(".exe") == w.to_lowercase()) {
+            if let Some(exe) = p.exe() { return Ok(format!("portable:{}", exe.display())); }
+        }
+    }
+    Ok("portable:".into())
 }
 
 #[tauri::command]
@@ -151,7 +197,7 @@ async fn download(app: tauri::AppHandle, id: String, url: String, name: String) 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![device, download, installed])
+        .invoke_handler(tauri::generate_handler![device, download, installed, uninstall])
         .run(tauri::generate_context!())
         .expect("error while running Zenith Hub");
 }
