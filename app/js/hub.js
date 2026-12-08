@@ -166,9 +166,9 @@
     const feat = (yes.filter((p) => p.shots?.length).length ? yes.filter((p) => p.shots?.length) : ps.filter((p) => p.shots?.length)).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
     const word = DEVICE_WORD[platform()];
     view.innerHTML = `${chips}
-      ${feat.length ? `<div class="carousel">${feat.map((p) => `<div class="slide" style="${tint(p)}">
+      ${feat.length ? `<div class="shelf"><button class="arrow l" data-act="scroll" data-dir="-1" aria-label="Scroll left">${svg('back')}</button><div class="carousel">${feat.map((p) => `<div class="slide" style="${tint(p)}">
         <button class="banner" data-open="${p.id}"><img src="${esc(p.shots[0])}" alt="" draggable="false"><span class="shade"></span><span class="pitch">${esc(p.tagline)}</span></button>
-        <div class="under" data-open="${p.id}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.category)}${p.version ? ' · v' + esc(p.version) : ''}</span></span>${action(p)}</div></div>`).join('')}</div>` : ''}
+        <div class="under" data-open="${p.id}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.category)}${p.version ? ' · v' + esc(p.version) : ''}</span></span>${action(p)}</div></div>`).join('')}</div><button class="arrow r" data-act="scroll" data-dir="1" aria-label="Scroll right">${svg('arrow')}</button></div>` : ''}
       ${yes.length ? head(`Recommended for you on ${PLATFORMS[platform()]}`, 'yes') + `<div class="list">${yes.map((p) => row(p)).join('')}</div>` : ''}
       ${no.length ? head(`Not on your ${word} yet`) + `<p class="hint">Ask for your ${word} and it goes straight to the developer.</p><div class="list">${no.map((p) => row(p, true)).join('')}</div>` : ''}
       ${dev.length ? head('In development') + `<div class="list">${dev.map((p) => row(p)).join('')}</div>` : ''}`;
@@ -267,6 +267,11 @@
     view.scrollTop = 0; window.scrollTo(0, 0);
     if (document.body.classList.contains('tv')) setTimeout(() => $('#view .btn, #view .lrow, #view .round, #view .banner')?.focus(), 0);
   }
+  // Rows that scroll sideways fade at the edge that has more, like Zenithfin's rows
+  const edges = (s) => { const sh = s.closest('.shelf'); if (!sh) return; const max = s.scrollWidth - s.clientWidth; sh.classList.toggle('more-l', s.scrollLeft > 4); sh.classList.toggle('more-r', s.scrollLeft < max - 4); };
+  document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('carousel')) edges(e.target); }, true);
+  addEventListener('resize', () => document.querySelectorAll('.carousel').forEach(edges));
+  new MutationObserver(() => document.querySelectorAll('.carousel').forEach(edges)).observe(document.getElementById('view'), { childList: true });
   addEventListener('popstate', (e) => go(e.state?.r || 'home', false));
 
   // ---- Getting an app ----
@@ -424,6 +429,7 @@
       e.stopPropagation();
       const p = catalog?.products.find((x) => x.id === act.dataset.id);
       switch (act.dataset.act) {
+        case 'scroll': { const s = act.parentElement.querySelector('.carousel'); const slide = s.querySelector('.slide'); s.scrollBy({ left: +act.dataset.dir * ((slide?.offsetWidth || s.clientWidth * .8) + 14), behavior: 'smooth' }); return; }
         case 'home': return go('home');
         case 'back': return history.length > 1 ? history.back() : go('home');
         case 'cat': cat = act.dataset.cat; return home();
