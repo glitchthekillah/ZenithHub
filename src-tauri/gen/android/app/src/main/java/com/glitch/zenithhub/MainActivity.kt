@@ -27,6 +27,10 @@ class MainActivity : TauriActivity() {
     fun isTelevision(): Boolean = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
       !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
 
+    // The installed version of another app ("" when it isn't installed)
+    @android.webkit.JavascriptInterface
+    fun version(pkg: String): String = try { packageManager.getPackageInfo(pkg, 0).versionName ?: "?" } catch (e: Exception) { "" }
+
     // "ok", "permission" (the user has to allow installs from Hub first; their settings page is opened), or "failed"
     @JavascriptInterface
     fun install(path: String): String {

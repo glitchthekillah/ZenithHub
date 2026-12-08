@@ -29,6 +29,62 @@ fn os_release() -> (String, String, String) {
 
 fn exists(p: &str) -> bool { std::path::Path::new(p).exists() }
 
+// Which Zenith apps are already on this computer: installed programs (Windows uninstall list, Linux packages,
+// Mac Applications), their data folders and running processes. Returns app id -> version ("" when unknown).
+#[derive(serde::Deserialize)]
+struct Hint { id: String, #[serde(default)] names: Vec<String>, #[serde(default)] dirs: Vec<String>, #[serde(default)] procs: Vec<String> }
+
+fn expand(p: &str) -> String {
+    let mut out = p.to_string();
+    for k in ["LOCALAPPDATA", "APPDATA", "HOME", "USERPROFILE"] {
+        if let Ok(v) = std::env::var(k) { out = out.replace(&format!("%{k}%"), &v).replace(&format!("${k}"), &v); }
+    }
+    if let Some(rest) = out.strip_prefix("~/") { if let Ok(h) = std::env::var("HOME") { out = format!("{h}/{rest}"); } }
+    out
+}
+
+#[cfg(windows)]
+fn programs() -> Vec<(String, String)> {
+    use winreg::{enums::*, RegKey};
+    let mut out = vec![];
+    for (root, path) in [(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall")] {
+        let Ok(key) = RegKey::predef(root).open_subkey(path) else { continue };
+        for sub in key.enum_keys().flatten() {
+            let Ok(k) = key.open_subkey(&sub) else { continue };
+            let name: String = k.get_value("DisplayName").unwrap_or_default();
+            if !name.is_empty() { out.push((name, k.get_value("DisplayVersion").unwrap_or_default())); }
+        }
+    }
+    out
+}
+#[cfg(not(windows))]
+fn programs() -> Vec<(String, String)> {
+    let mut out = vec![];
+    // Debian family: installed packages and versions
+    if let Ok(o) = std::process::Command::new("dpkg-query").args(["-W", "-f", "${Package}\t${Version}\n"]).output() {
+        for l in String::from_utf8_lossy(&o.stdout).lines() { if let Some((n, v)) = l.split_once('\t') { out.push((n.to_string(), v.to_string())); } }
+    }
+    // Mac: apps in /Applications by name
+    if let Ok(rd) = std::fs::read_dir("/Applications") {
+        for e in rd.flatten() { if let Some(n) = e.file_name().to_str().and_then(|n| n.strip_suffix(".app")) { out.push((n.to_string(), String::new())); } }
+    }
+    out
+}
+
+#[tauri::command]
+fn installed(hints: Vec<Hint>) -> std::collections::HashMap<String, String> {
+    let progs = programs();
+    let mut sys = sysinfo::System::new();
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    let running: Vec<String> = sys.processes().values().map(|p| p.name().to_string_lossy().to_lowercase().trim_end_matches(".exe").to_string()).collect();
+    let mut found = std::collections::HashMap::new();
+    for h in hints {
+        if let Some((_, v)) = progs.iter().find(|(n, _)| h.names.iter().any(|w| n.eq_ignore_ascii_case(w))) { found.insert(h.id, v.clone()); continue; }
+        if h.dirs.iter().any(|d| exists(&expand(d))) || h.procs.iter().any(|p| running.contains(&p.to_lowercase())) { found.insert(h.id, String::new()); }
+    }
+    found
+}
+
 #[tauri::command]
 fn device() -> Device {
     let mut sys = sysinfo::System::new();
@@ -95,7 +151,7 @@ async fn download(app: tauri::AppHandle, id: String, url: String, name: String) 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![device, download])
+        .invoke_handler(tauri::generate_handler![device, download, installed])
         .run(tauri::generate_context!())
         .expect("error while running Zenith Hub");
 }

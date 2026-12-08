@@ -286,3 +286,4 @@ body.tv .lrow:focus, body.tv .banner:focus { outline: 4px solid #fff; }
 .block { padding: 18px; }
 .menu .lrow { padding: 16px; }
 body.lowfx .lrow, body.lowfx .under, body.lowfx .block, body.lowfx .acard, body.lowfx .note { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(18,18,28,.92); }
+.pchip.ok { background: color-mix(in srgb, var(--ok) 22%, var(--panel2)); color: #d9ffe9; align-self: center; }

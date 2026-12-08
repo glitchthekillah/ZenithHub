@@ -111,7 +111,21 @@
     if (acct.token) accCall('/hub/library', { method: 'POST', body: { id: p.id, version: p.version || '', platform: platform() } }).catch(() => {});
   }
   const newer = (a, b) => { const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-  const hasUpdate = (p) => lib[p.id] && p.version && lib[p.id].version && newer(p.version, lib[p.id].version);
+  const hasUpdate = (p) => { const v = p.id in here ? here[p.id] : lib[p.id]?.version; return !!(p.version && v && newer(p.version, v)); };
+
+  // ---- Already on this device: Hub looks for each Zenith app so it doesn't offer to install it twice ----
+  const FIND = [
+    { id: 'zenith', names: ['Zenith', 'Zenithfin', 'zenith', 'zenithfin'], android: 'com.glitch.zenith' },
+    { id: 'zenithclipper', names: ['ZenithClipper', 'zenithclipper'], dirs: ['%LOCALAPPDATA%\\ZenithClipper', '~/.local/share/ZenithClipper'], procs: ['ZenithClipper.Windows', 'ZenithClipper'] },
+    { id: 'zenithoverdrive', dirs: ['%LOCALAPPDATA%\\com.glitchthekillah.zenithoverdrive'], procs: ['ZenithOverdrive'] },
+    { id: 'catalogued', names: ['Zenith Tracker', 'ZenithTracker'], dirs: ['%APPDATA%\\ZenithTracker'], procs: ['ZenithTracker'] },
+  ];
+  let here = {};
+  async function scan() {
+    if (window.HubAndroid?.version) { for (const f of FIND) { if (!f.android) continue; try { const v = window.HubAndroid.version(f.android); if (v) here[f.id] = v === '?' ? '' : v; } catch {} } return; }
+    try { here = await invoke('installed', { hints: FIND.map(({ id, names = [], dirs = [], procs = [] }) => ({ id, names, dirs, procs })) }) || {}; } catch { here = {}; }
+  }
+  const onDevice = (p) => p.id in here;
 
   // ---- Shared bits ----
   const ICONS = {
@@ -128,11 +142,12 @@
     if (p.comingSoon) return big ? `<button class="${cls}" disabled>In development</button>` : '';
     if (!available(p)) return `<button class="${cls} quiet" data-act="request" data-id="${p.id}">${big ? `Request for my ${DEVICE_WORD[platform()]}` : 'Request'}</button>`;
     const d = pick(p);
+    if (d && onDevice(p) && !hasUpdate(p)) return big ? `<button class="${cls} quiet" data-act="get" data-id="${p.id}">Installed · Install again</button>` : '<span class="pchip ok">Installed</span>';
     return `<button class="${cls}" data-act="get" data-id="${p.id}">${!d ? 'Open' : hasUpdate(p) ? 'Update' : lib[p.id] ? (big ? 'Install again' : 'Get') : (big ? 'Install' : 'Get')}</button>`;
   };
   const platChip = (p) => pick(p) ? `<span class="pchip">${PLATFORMS[platform()]}</span>` : p.web && !p.comingSoon ? '<span class="pchip">Web</span>' : '';
   function row(p, withBtn) {
-    return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
+    return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : onDevice(p) ? '<span class="pchip ok">Installed</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
   }
   const head = (title, more) => `<div class="shead"><h2>${title}</h2>${more ? `<button class="round" data-act="more" data-more="${more}" aria-label="See all">${svg('arrow')}</button>` : ''}</div>`;
 
@@ -173,12 +188,12 @@
 
   // ---- Library ----
   function library() {
-    const mine = (catalog?.products || []).filter((p) => lib[p.id]);
+    const mine = (catalog?.products || []).filter((p) => lib[p.id] || onDevice(p));
     const ups = mine.filter(hasUpdate);
     view.innerHTML = `<h1 class="ptitle">Library</h1>
       ${acct.token ? '' : `<div class="note">Apps you get on this ${DEVICE_WORD[platform()]} show up here. <button class="link" data-act="signin">Sign in</button> to see them on every device.</div>`}
       ${ups.length ? head(`Updates (${ups.length})`) + `<div class="list">${ups.map((p) => row(p, true)).join('')}</div>` : ''}
-      ${head('Your apps')}${mine.length ? `<div class="list">${mine.map((p) => `<div class="lrow" data-open="${p.id}" tabindex="0" role="button">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${lib[p.id].version ? 'v' + esc(lib[p.id].version) + ' · ' : ''}${PLATFORMS[lib[p.id].platform] || ''} · got ${ago(lib[p.id].at)}</span></span>${action(p)}</div>`).join('')}</div>` : `<div class="empty">Nothing yet. Apps you get from Hub land here.</div>`}`;
+      ${head('Your apps')}${mine.length ? `<div class="list">${mine.map((p) => `<div class="lrow" data-open="${p.id}" tabindex="0" role="button">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${onDevice(p) ? `${here[p.id] ? 'v' + esc(here[p.id]) + ' · ' : ''}On this ${DEVICE_WORD[platform()]}` : `${lib[p.id].version ? 'v' + esc(lib[p.id].version) + ' · ' : ''}${PLATFORMS[lib[p.id].platform] || ''} · got ${ago(lib[p.id].at)}`}</span></span>${action(p)}</div>`).join('')}</div>` : `<div class="empty">Nothing yet. Apps you get from Hub land here.</div>`}`;
   }
 
   // ---- You ----
@@ -287,6 +302,7 @@
       toast(String(err?.message || err || 'The download failed.'));
     } finally {
       off(); busy.delete(p.id);
+      setTimeout(() => scan().then(() => { if (!busy.size) go(route, false); }), 15000);
       buttons().forEach((b) => { b.disabled = false; b.textContent = b.dataset.label || 'Get'; });
     }
   }
@@ -467,7 +483,7 @@
     applyFx();
     await detect();
     avatar();
-    await Promise.all([load(), syncLibrary()]);
+    await Promise.all([load(), syncLibrary(), scan()]);
     go('home', false);
     history.replaceState({ r: 'home' }, '');
     if (!acct.token && !settings.gateSeen) gate(true);
