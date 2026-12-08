@@ -460,7 +460,28 @@
     const el = $('#sheet');
     if (el.hidden) lastFocus = document.activeElement;
     el.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; el.hidden = false;
+    fancySelects(el);
     setTimeout(() => el.querySelector('select, textarea, .btn:not([disabled])')?.focus(), 0);
+  }
+  // Hub-styled dropdowns: the real <select> stays (hidden) so the code reading it doesn't change
+  function fancySelects(root) {
+    root.querySelectorAll('select').forEach((sel) => {
+      const wrap = document.createElement('div'); wrap.className = 'dd';
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ddbtn';
+      const list = document.createElement('div'); list.className = 'ddlist'; list.hidden = true; list.setAttribute('role', 'listbox');
+      const label = () => { btn.innerHTML = `<span>${esc(sel.options[sel.selectedIndex]?.text || '')}</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>`; };
+      const close = () => { list.hidden = true; wrap.classList.remove('open'); };
+      const openList = () => {
+        list.innerHTML = [...sel.options].map((o, i) => `<button type="button" role="option" class="ddopt${i === sel.selectedIndex ? ' on' : ''}" data-i="${i}">${esc(o.text)}</button>`).join('');
+        list.hidden = false; wrap.classList.add('open'); list.querySelector('.on')?.focus();
+      };
+      btn.onclick = (e) => { e.stopPropagation(); list.hidden ? openList() : close(); };
+      list.onclick = (e) => { const o = e.target.closest('.ddopt'); if (!o) return; e.stopPropagation(); sel.selectedIndex = +o.dataset.i; label(); close(); btn.focus(); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+      list.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); } };
+      document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+      if (sel.id) btn.id = sel.id + '-btn';
+      sel.hidden = true; sel.parentNode.insertBefore(wrap, sel); wrap.append(btn, list, sel); label();
+    });
   }
   function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; lastFocus?.focus?.(); }
   $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
