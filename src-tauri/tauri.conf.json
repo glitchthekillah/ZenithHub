@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Zenith Hub",
+  "version": "../package.json",
+  "identifier": "com.glitch.zenithhub",
+  "build": { "frontendDist": "../app" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "label": "main", "title": "Zenith Hub", "width": 1180, "height": 780, "minWidth": 720, "minHeight": 520, "backgroundColor": "#0b0b10", "center": true }],
+    "security": { "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ipc: http://ipc.localhost https://accounts.glitchthekillah.com" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb", "appimage", "dmg"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.ico", "icons/icon.icns"],
+    "category": "Utility",
+    "shortDescription": "Get every Zenith app for your device",
+    "publisher": "glitch",
+    "copyright": "glitch",
+    "windows": { "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico" } }
+  }
+}
