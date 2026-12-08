@@ -57,7 +57,8 @@ abstract class BuildTask : DefaultTask() {
         val release = release ?: throw GradleException("release cannot be null")
         val args = listOf("run", "--", "tauri", "android", "android-studio-script");
 
-        execOperations.exec {
+        val result = execOperations.exec {
+            isIgnoreExitValue = true
             workingDir(File(projectDir, rootDirRel))
             executable(executable)
             args(args)
@@ -70,6 +71,28 @@ abstract class BuildTask : DefaultTask() {
                 args("--release")
             }
             args(listOf("--target", target))
-        }.assertNormalExitValue()
+        }
+        if (result.exitValue != 0 && !copyLibFallback(rootDirRel, target, release)) result.assertNormalExitValue()
+    }
+
+    // Windows without Developer Mode can't make the symbolic link the Tauri CLI uses for the
+    // built library, which fails the step after Rust has built fine. Copy the library instead.
+    private fun copyLibFallback(rootDirRel: String, target: String, release: Boolean): Boolean {
+        if (!Os.isFamily(Os.FAMILY_WINDOWS)) return false
+        val (triple, abi) = when (target) {
+            "aarch64" -> "aarch64-linux-android" to "arm64-v8a"
+            "armv7" -> "armv7-linux-androideabi" to "armeabi-v7a"
+            "i686" -> "i686-linux-android" to "x86"
+            "x86_64" -> "x86_64-linux-android" to "x86_64"
+            else -> return false
+        }
+        val lib = File(File(projectDir, rootDirRel), "target/$triple/${if (release) "release" else "debug"}/libzenith_hub_lib.so")
+        if (!lib.exists()) return false
+        val dest = File(projectDir, "src/main/jniLibs/$abi/libzenith_hub_lib.so")
+        dest.parentFile.mkdirs()
+        if (dest.exists()) dest.delete()
+        lib.copyTo(dest, overwrite = true)
+        logger.lifecycle("Copied ${lib.name} to ${dest.parentFile.name} (no symbolic link permission)")
+        return true
     }
 }
