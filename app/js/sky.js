@@ -251,7 +251,7 @@ void main(){ vec2 fc=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
     seedUp(); upload(cur); ur = U('r'); ut = U('t'); um = U('m'); frame(); kick();
   };
   // Match the request site's fixed resolution; redraw cadence is not a GPU timing measurement.
-  const want = () => { const d = (style === 'halftone' ? htScale() : Math.min(devicePixelRatio || 1, 1.5) * .5) * (document.body.classList.contains('lowfx') ? .4 : 1); return [Math.round(innerWidth * d), Math.round(innerHeight * d)]; };
+  const want = () => { const d = (style === 'halftone' ? htScale() : Math.min(devicePixelRatio || 1, 2) * .8) * (document.body.classList.contains('lowfx') ? .55 : 1); return [Math.round(innerWidth * d), Math.round(innerHeight * d)]; };
   const size = () => { const [w, h] = want(); cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); if (style === "halftone") gl.uniform1f(U("cell"),7 * htScale()); };
   // On Linux the window can open before it has its real size, which left the sky drawn at 0x0
   // until something else (like leaving the player) resized it. Check every frame and catch up.
