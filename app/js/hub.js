@@ -453,6 +453,12 @@
     if (card) go('app:' + card.dataset.open);
   });
   $('#home').onclick = () => { cat = ''; go('home'); };
+  // Our own title bar on desktop (the window has no system frame): drag the top bar, double-click to maximize
+  if (T?.window && !window.HubAndroid && !/Android/i.test(navigator.userAgent)) {
+    const w = T.window.getCurrentWindow();
+    $('#winbtns').hidden = false; document.body.classList.add('framed');
+    document.querySelectorAll('[data-win]').forEach((b) => (b.onclick = () => ({ min: () => w.minimize(), max: () => w.toggleMaximize(), close: () => w.close() })[b.dataset.win]()));
+  }
   $('#me').onclick = () => (acct.token ? go('you') : gate(false));
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => (b.onclick = () => { if (b.dataset.tab === 'home') cat = ''; go(b.dataset.tab); }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('.lrow[data-open]')) e.target.click(); });

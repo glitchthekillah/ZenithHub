@@ -301,3 +301,20 @@ body.lowfx .lrow, body.lowfx .under, body.lowfx .block, body.lowfx .acard, body.
 .banner:focus-visible { outline-offset: -3px; }
 @media (hover: none) { .shelf .arrow { display: none; } }
 @media (max-width: 720px) { .shelf { margin: 0 -18px; } .shelf .carousel { padding-left: 18px; padding-right: 18px; scroll-padding: 0 18px; } }
+
+/* Hub's own title bar and scrollbar (desktop) */
+.topr { display: flex; align-items: center; gap: 14px; }
+.winbtns { display: flex; gap: 4px; margin-right: -12px; }
+.winbtns button { width: 40px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); }
+.winbtns button:hover { background: rgba(255,255,255,.08); color: #fff; }
+.winbtns button.x:hover { background: #e5484d; color: #fff; }
+.winbtns svg { width: 17px; height: 17px; }
+body.framed .top { padding-top: 12px; }
+body.framed .top > *:not(.topr), body.framed .topr > .mebtn { position: relative; }
+html { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(var(--accent), var(--accent2)); background-clip: padding-box; border: 3px solid transparent; }
+::-webkit-scrollbar-button { display: none; }
+.top { background: linear-gradient(color-mix(in srgb, var(--bg) 92%, transparent) 60%, transparent); }
