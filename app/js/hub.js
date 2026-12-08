@@ -138,7 +138,7 @@
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
   const ago = (iso) => { if (!iso) return ''; const d = (Date.now() - Date.parse(iso)) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 30 ? `${Math.floor(d)} days ago` : new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
   const action = (p, big) => {
-    const cls = `btn${big ? ' wide' : ' small'}`;
+    const cls = big === 'hero' ? 'btn' : `btn${big ? ' wide' : ' small'}`;
     if (p.comingSoon) return big ? `<button class="${cls}" disabled>In development</button>` : '';
     if (!available(p)) return `<button class="${cls} quiet" data-act="request" data-id="${p.id}">${big ? `Request for my ${DEVICE_WORD[platform()]}` : 'Request'}</button>`;
     const d = pick(p);
@@ -166,12 +166,15 @@
     const feat = (yes.filter((p) => p.shots?.length).length ? yes.filter((p) => p.shots?.length) : ps.filter((p) => p.shots?.length)).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
     const word = DEVICE_WORD[platform()];
     view.innerHTML = `${chips}
-      ${feat.length ? `<div class="shelf"><button class="arrow l" data-act="scroll" data-dir="-1" aria-label="Scroll left">${svg('back')}</button><div class="carousel">${feat.map((p) => `<div class="slide" style="${tint(p)}">
-        <button class="banner" data-open="${p.id}"><img src="${esc(p.shots[0])}" alt="" draggable="false"><span class="shade"></span><span class="pitch">${esc(p.tagline)}</span></button>
-        <div class="under" data-open="${p.id}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.category)}${p.version ? ' · v' + esc(p.version) : ''}</span></span>${action(p)}</div></div>`).join('')}</div><button class="arrow r" data-act="scroll" data-dir="1" aria-label="Scroll right">${svg('arrow')}</button></div>` : ''}
+      ${feat.length ? `<section class="hero2">${feat.map((p, i) => `<div class="hslide${i ? '' : ' on'}" style="${tint(p)}" aria-hidden="${i ? 'true' : 'false'}">
+        <img class="hart" src="${esc(p.shots[0])}" alt="" draggable="false">
+        <div class="htext">${ball(p)}<h1>${esc(p.name)}</h1><p>${esc(p.tagline)}</p><span class="hmeta">${esc(p.category)}${p.version ? ' · v' + esc(p.version) : ''}</span>
+          <div class="actions">${action(p, 'hero')}<button class="btn quiet" data-open="${p.id}">Details</button></div></div></div>`).join('')}
+        ${feat.length > 1 ? `<div class="hdots">${feat.map((p, i) => `<button class="${i ? '' : 'on'}" data-act="hero" data-i="${i}" aria-label="${esc(p.name)}"></button>`).join('')}</div>` : ''}</section>` : ''}
       ${yes.length ? head(`Recommended for you on ${PLATFORMS[platform()]}`, 'yes') + `<div class="list">${yes.map((p) => row(p)).join('')}</div>` : ''}
       ${no.length ? head(`Not on your ${word} yet`) + `<p class="hint">Ask for your ${word} and it goes straight to the developer.</p><div class="list">${no.map((p) => row(p, true)).join('')}</div>` : ''}
       ${dev.length ? head('In development') + `<div class="list">${dev.map((p) => row(p)).join('')}</div>` : ''}`;
+    heroStart();
   }
 
   // ---- Search ----
@@ -266,6 +269,23 @@
     document.body.classList.toggle('inapp', !TABS.includes(r));
     view.scrollTop = 0; window.scrollTo(0, 0);
     if (document.body.classList.contains('tv')) setTimeout(() => $('#view .btn, #view .lrow, #view .round, #view .banner')?.focus(), 0);
+  }
+  // The featured hero: one app at a time, turns every 7 seconds (not while you point at it), swipe on phones
+  let heroAt = 0, heroTimer = 0;
+  function heroTo(i) {
+    const s = document.querySelectorAll('.hslide'); if (!s.length) return;
+    heroAt = (i + s.length) % s.length;
+    s.forEach((el, k) => { el.classList.toggle('on', k === heroAt); el.setAttribute('aria-hidden', k === heroAt ? 'false' : 'true'); });
+    document.querySelectorAll('.hdots button').forEach((b, k) => b.classList.toggle('on', k === heroAt));
+  }
+  function heroStart() {
+    clearInterval(heroTimer); heroAt = 0;
+    const h = $('.hero2'); if (!h || h.querySelectorAll('.hslide').length < 2) return;
+    let hover = false, x0 = null;
+    h.onmouseenter = () => (hover = true); h.onmouseleave = () => (hover = false);
+    h.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+    h.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) heroTo(heroAt + (dx < 0 ? 1 : -1)); x0 = null; });
+    heroTimer = setInterval(() => { if (!hover && !document.hidden && $('.hero2')) heroTo(heroAt + 1); }, 7000);
   }
   // Rows that scroll sideways fade at the edge that has more, like Zenithfin's rows
   const edges = (s) => { const sh = s.closest('.shelf'); if (!sh) return; const max = s.scrollWidth - s.clientWidth; sh.classList.toggle('more-l', s.scrollLeft > 4); sh.classList.toggle('more-r', s.scrollLeft < max - 4); };
@@ -430,6 +450,7 @@
       const p = catalog?.products.find((x) => x.id === act.dataset.id);
       switch (act.dataset.act) {
         case 'scroll': { const s = act.parentElement.querySelector('.carousel'); const slide = s.querySelector('.slide'); s.scrollBy({ left: +act.dataset.dir * ((slide?.offsetWidth || s.clientWidth * .8) + 14), behavior: 'smooth' }); return; }
+        case 'hero': return heroTo(+act.dataset.i);
         case 'home': return go('home');
         case 'back': return history.length > 1 ? history.back() : go('home');
         case 'cat': cat = act.dataset.cat; return home();
