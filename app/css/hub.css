@@ -361,3 +361,11 @@ body.lowfx .hero2 { backdrop-filter: none; -webkit-backdrop-filter: none; backgr
 .ddopt:hover, .ddopt:focus-visible { background: rgba(255,255,255,.07); color: #fff; outline: 0; }
 .ddopt.on { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 40%, transparent), color-mix(in srgb, var(--accent2) 35%, transparent)); color: #fff; }
 .sky canvas { image-rendering: auto; }
+
+/* App page: the colour glow spans the whole window and fades out, no hard edges at the sides */
+.apage .glow { position: absolute; top: -120px; left: 50%; right: auto; width: 100vw; height: 560px; transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent); mask-image: linear-gradient(180deg, #000 30%, transparent); }
+body { overflow-x: hidden; }
+/* Uninstall is red, so it never looks like the install button */
+.btn.danger { background: color-mix(in srgb, #e5484d 22%, var(--panel2)); color: #ffb3b6; border: 1px solid color-mix(in srgb, #e5484d 45%, transparent); }
+.btn.danger:hover { background: #e5484d; color: #fff; }

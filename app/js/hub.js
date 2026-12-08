@@ -142,7 +142,7 @@
     if (p.comingSoon) return big ? `<button class="${cls}" disabled>In development</button>` : '';
     if (!available(p)) return `<button class="${cls} quiet" data-act="request" data-id="${p.id}">${big ? `Request for my ${DEVICE_WORD[platform()]}` : 'Request'}</button>`;
     const d = pick(p);
-    if (d && onDevice(p) && !hasUpdate(p)) return big ? `<button class="${cls} quiet" data-act="get" data-id="${p.id}">Installed · Install again</button>` : '<span class="pchip ok">Installed</span>';
+    if (d && onDevice(p) && !hasUpdate(p)) return big ? `<button class="${cls}" data-act="get" data-id="${p.id}">Install again</button>` : '<span class="pchip ok">Installed</span>';
     return `<button class="${cls}" data-act="get" data-id="${p.id}">${!d ? 'Open' : hasUpdate(p) ? 'Update' : lib[p.id] ? (big ? 'Install again' : 'Get') : (big ? 'Install' : 'Get')}</button>`;
   };
   const platChip = (p) => pick(p) ? `<span class="pchip">${PLATFORMS[platform()]}</span>` : p.web && !p.comingSoon ? '<span class="pchip">Web</span>' : '';
