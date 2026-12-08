@@ -90,7 +90,7 @@
     if (!catalog) { view.innerHTML = `<div class="empty">Couldn't load the Zenith apps. Check your connection and open Hub again.</div>`; return; }
     const q = query.trim().toLowerCase();
     const all = catalog.products.filter((p) => !q || `${p.name} ${p.tagline} ${p.category}`.toLowerCase().includes(q));
-    const yes = all.filter(available), no = all.filter((p) => !available(p));
+    const yes = all.filter(available), dev = all.filter((p) => p.comingSoon), no = all.filter((p) => !available(p) && !p.comingSoon);
     const hero = !q && (yes.find((p) => p.featured) || yes[0]);
     const word = DEVICE_WORD[platform()];
     view.innerHTML = `
@@ -99,6 +99,7 @@
         <div class="actions"><button class="btn" data-act="get" data-id="${hero.id}">${pick(hero) ? 'Install' : 'Open'}</button><button class="btn quiet" data-open="${hero.id}">Details</button></div></div></section>` : ''}
       ${yes.length ? `<h2>For your ${word} <small>${PLATFORMS[platform()]}</small></h2><div class="grid">${yes.map(card).join('')}</div>` : ''}
       ${no.length ? `<h2>Not on ${PLATFORMS[platform()]} yet <small>Ask for your ${word} and it goes straight to the developer</small></h2><div class="grid">${no.map(card).join('')}</div>` : ''}
+      ${dev.length ? `<h2>In development <small>Not out yet</small></h2><div class="grid">${dev.map(card).join('')}</div>` : ''}
       ${!all.length ? `<div class="empty">No Zenith app matches "${esc(query)}".</div>` : ''}`;
   }
 
