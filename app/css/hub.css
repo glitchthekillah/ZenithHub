@@ -4,6 +4,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
@@ -53,7 +54,7 @@ h2 small { font-size: 13px; color: var(--muted); font-weight: 400; }
 .card.off .ball { filter: grayscale(1); }
 .card.off:hover, .card.off:focus-visible { opacity: .9; }
 
-.btn { height: 40px; padding: 0 20px; border-radius: 999px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-weight: 650; white-space: nowrap; position: relative; overflow: hidden; }
+.btn { display: inline-flex; align-items: center; justify-content: center; line-height: 1; height: 40px; padding: 0 20px; border-radius: 999px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-weight: 650; white-space: nowrap; position: relative; overflow: hidden; }
 .btn.quiet { background: var(--panel2); color: var(--text); }
 .btn.small { height: 34px; padding: 0 14px; font-size: 13.5px; }
 .btn[disabled] { opacity: .6; cursor: default; }
