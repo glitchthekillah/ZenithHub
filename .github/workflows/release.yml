@@ -2,6 +2,8 @@ name: release
 # Builds Zenith Hub for Windows, Linux and Mac and attaches the files to the GitHub release for the tag.
 # The Android APK is built on the PC (build-android.ps1) and uploaded by hand.
 on:
+  push:
+    tags: ['v*.*.*']
   release:
     types: [published]
   workflow_dispatch:
@@ -25,7 +27,7 @@ jobs:
             args: '--target universal-apple-darwin'
     runs-on: ${{ matrix.os }}
     env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,4 +49,5 @@ jobs:
           tagName: ${{ env.TAG }}
           releaseName: ${{ env.TAG }}
           releaseDraft: false
+          releaseBody: 'Zenith Hub: every Zenith app for your device.'
           args: ${{ matrix.args }}
