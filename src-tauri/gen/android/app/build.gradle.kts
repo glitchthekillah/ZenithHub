@@ -14,7 +14,23 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// Release signing key lives outside the repo: ~/.tauri/zenith-hub-android.properties
+val signingProps = Properties().apply {
+    val f = File(System.getProperty("user.home"), ".tauri/zenith-hub-android.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
+    signingConfigs {
+        create("release") {
+            if (signingProps.getProperty("storeFile") != null) {
+                storeFile = file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("password")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("password")
+            }
+        }
+    }
     compileSdk = 37
     namespace = "com.glitch.zenithhub"
     defaultConfig {
@@ -39,6 +55,7 @@ android {
             }
         }
         getByName("release") {
+            if (signingProps.getProperty("storeFile") != null) signingConfig = signingConfigs.getByName("release")
             optimization {
                enable = true
             }
@@ -67,6 +84,15 @@ kotlin {
 
 rust {
     rootDirRel = "../../../"
+}
+
+
+// Fire TV (Fire OS 6) and other Android 7 devices: Tauri pulls Jackson 2.15, which needs Android 8 and crashes on
+// launch. 2.13.5 is the last Jackson that runs on Android 7.
+configurations.all {
+    resolutionStrategy.eachDependency {
+        if (requested.group.startsWith("com.fasterxml.jackson")) { useVersion("2.13.5"); because("Android 7 / Fire OS 6 support") }
+    }
 }
 
 dependencies {
