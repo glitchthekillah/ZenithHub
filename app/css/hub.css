@@ -47,8 +47,8 @@ h2 small { font-size: 13px; color: var(--muted); font-weight: 400; }
 .card:hover { background: var(--panel2); }
 .card .ball { width: 58px; height: 58px; }
 .card .meta { flex: 1; min-width: 0; }
-.card .name { font-weight: 650; font-size: 15.5px; }
-.card .sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .name { display: block; font-weight: 650; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .sub { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card.off { opacity: .55; }
 .card.off .ball { filter: grayscale(1); }
 .card.off:hover, .card.off:focus-visible { opacity: .9; }
