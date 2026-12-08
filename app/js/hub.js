@@ -78,12 +78,12 @@
     $('#devchip').innerHTML = `For <b>${PLATFORMS[p]}</b>${settings.platform === 'auto' ? '' : ' (set)'}`;
   }
 
-  function card(p) {
+  function card(p, slim) {
     const ok = available(p), d = pick(p);
     const sub = p.comingSoon ? 'In development' : ok ? `${p.category}${p.version ? ' · v' + esc(p.version) : ''}` : `Not on ${PLATFORMS[platform()]} yet`;
     const btn = p.comingSoon ? '' : ok ? `<span class="btn small" data-act="get" data-id="${p.id}">${d ? 'Get' : 'Open'}</span>` : `<span class="btn small quiet" data-act="request" data-id="${p.id}">Request</span>`;
     const pic = p.shots?.[0] ? `<img src="${esc(p.shots[0])}" alt="" loading="lazy" draggable="false">` : `<span class="nopic">${ball(p, 'big')}</span>`;
-    return `<button class="card${ok ? '' : ' off'}" data-open="${p.id}" style="${tint(p)}"><span class="pic">${pic}</span><span class="row">${ball(p)}<span class="meta"><span class="name">${esc(p.name)}</span><span class="sub">${sub}</span></span>${btn}</span></button>`;
+    return `<button class="card${ok ? '' : ' off'}${slim ? ' slim' : ''}" data-open="${p.id}" style="${tint(p)}">${slim ? '' : `<span class="pic">${pic}</span>`}<span class="row">${ball(p)}<span class="meta"><span class="name">${esc(p.name)}</span><span class="sub">${sub}</span></span>${btn}</span></button>`;
   }
 
   function home() {
@@ -98,8 +98,8 @@
         <span class="tag">Featured</span><h1>${esc(hero.name)}</h1><p>${esc(hero.tagline)}</p>
         <div class="actions"><button class="btn" data-act="get" data-id="${hero.id}">${pick(hero) ? 'Install' : 'Open'}</button><button class="btn quiet" data-open="${hero.id}">Details</button></div></div></section>` : ''}
       ${yes.length ? `<h2>For your ${word} <small>${PLATFORMS[platform()]}</small></h2><div class="grid">${yes.map(card).join('')}</div>` : ''}
-      ${no.length ? `<h2>Not on ${PLATFORMS[platform()]} yet <small>Ask for your ${word} and it goes straight to the developer</small></h2><div class="grid">${no.map(card).join('')}</div>` : ''}
-      ${dev.length ? `<h2>In development <small>Not out yet</small></h2><div class="grid">${dev.map(card).join('')}</div>` : ''}
+      ${no.length ? `<h2>Not on ${PLATFORMS[platform()]} yet <small>Ask for your ${word} and it goes straight to the developer</small></h2><div class="grid slimgrid">${no.map((p) => card(p, true)).join('')}</div>` : ''}
+      ${dev.length ? `<h2>In development <small>Not out yet</small></h2><div class="grid slimgrid">${dev.map((p) => card(p, true)).join('')}</div>` : ''}
       ${!all.length ? `<div class="empty">No Zenith app matches "${esc(query)}".</div>` : ''}`;
   }
 

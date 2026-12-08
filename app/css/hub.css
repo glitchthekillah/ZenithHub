@@ -141,3 +141,16 @@ body.liquid .sky::after{background:radial-gradient(130% 100% at 50% 35%,transpar
 /* Lighter effects (slow devices, or Settings > Effects): no glass blur, smaller still sky */
 body.lowfx .card, body.lowfx .section, body.lowfx .hero, body.lowfx .box, body.lowfx .search, body.lowfx .chip, body.lowfx .top { backdrop-filter: none; -webkit-backdrop-filter: none; }
 body.lowfx { --panel: rgba(18,18,28,.88); --panel2: rgba(30,30,44,.9); }
+
+/* Apps you can't get yet: slim rows, no picture, so the page breathes */
+.slimgrid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.card.slim .row { padding: 12px 14px; }
+@media (max-width: 720px) {
+  .top { padding-top: max(env(safe-area-inset-top), 30px); }
+  main { padding: 18px 18px 70px; }
+  .grid { gap: 22px; } .slimgrid { gap: 10px; }
+  h2 { flex-direction: column; align-items: flex-start; gap: 4px; margin: 44px 0 14px; font-size: 21px; }
+  .card .pic { aspect-ratio: 16 / 8; }
+  .card .row { padding: 14px 16px; }
+  .hero { margin-bottom: 8px; }
+}
