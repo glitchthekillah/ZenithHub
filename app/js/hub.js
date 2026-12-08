@@ -130,7 +130,7 @@
     const d = pick(p);
     return `<button class="${cls}" data-act="get" data-id="${p.id}">${!d ? 'Open' : hasUpdate(p) ? 'Update' : lib[p.id] ? (big ? 'Install again' : 'Get') : (big ? 'Install' : 'Get')}</button>`;
   };
-  const platChip = (p) => { const k = platform(); return available(p) ? `<span class="pchip">${PLATFORMS[k]}</span>` : ''; };
+  const platChip = (p) => pick(p) ? `<span class="pchip">${PLATFORMS[platform()]}</span>` : p.web && !p.comingSoon ? '<span class="pchip">Web</span>' : '';
   function row(p, withBtn) {
     return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
   }
