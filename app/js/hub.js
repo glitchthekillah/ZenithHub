@@ -80,7 +80,7 @@
 
   function card(p) {
     const ok = available(p), d = pick(p);
-    const sub = p.comingSoon ? 'Coming soon' : ok ? `${p.category}${p.version ? ' · v' + esc(p.version) : ''}` : `Not on ${PLATFORMS[platform()]} yet`;
+    const sub = p.comingSoon ? 'In development' : ok ? `${p.category}${p.version ? ' · v' + esc(p.version) : ''}` : `Not on ${PLATFORMS[platform()]} yet`;
     const btn = p.comingSoon ? '' : ok ? `<span class="btn small" data-act="get" data-id="${p.id}">${d ? 'Get' : 'Open'}</span>` : `<span class="btn small quiet" data-act="request" data-id="${p.id}">Request</span>`;
     const pic = p.shots?.[0] ? `<img src="${esc(p.shots[0])}" alt="" loading="lazy" draggable="false">` : `<span class="nopic">${ball(p, 'big')}</span>`;
     return `<button class="card${ok ? '' : ' off'}" data-open="${p.id}" style="${tint(p)}"><span class="pic">${pic}</span><span class="row">${ball(p)}<span class="meta"><span class="name">${esc(p.name)}</span><span class="sub">${sub}</span></span>${btn}</span></button>`;
@@ -111,7 +111,7 @@
     view.innerHTML = `
       <button class="back" data-act="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>All apps</button>
       <div class="head">${ball(p)}<div><h1>${esc(p.name)}</h1><div class="by">glitch</div><div class="actions">
-        ${p.comingSoon ? '<button class="btn" disabled>Coming soon</button>'
+        ${p.comingSoon ? '<button class="btn" disabled>In development</button>'
           : ok ? `<button class="btn" data-act="get" data-id="${p.id}">${d ? `Install${d.label ? ' ' + esc(d.label) : ''}` : 'Open website'}</button>${d && p.web ? `<button class="btn quiet" data-act="web" data-id="${p.id}">Open website</button>` : ''}`
           : `<button class="btn quiet" data-act="request" data-id="${p.id}">Request for my ${DEVICE_WORD[plat]}</button>`}
       </div></div></div>
