@@ -73,65 +73,184 @@
     : `<span class="ball ${cls}" style="--a:${p.color[0]};--b:${p.color[1]};--c:${p.color[2]}"></span>`;
   const tint = (p) => `--a:${p.color[0]};--b:${p.color[1]};--c:${p.color[2]}`;
 
-  function chip() {
-    const p = platform();
-    $('#devchip').innerHTML = `For <b>${PLATFORMS[p]}</b>${settings.platform === 'auto' ? '' : ' (set)'}`;
+  // ---- Zenith account (optional): the same sign-in every Zenith app uses ----
+  const ACC = 'https://accounts.glitchthekillah.com/v1';
+  const acct = (() => { try { return JSON.parse(localStorage.getItem('hub-account') || 'null'); } catch { return null; } })() || {};
+  const saveAcct = () => { try { localStorage.setItem('hub-account', JSON.stringify(acct)); } catch {} };
+  const b64 = (u) => btoa(String.fromCharCode(...u)), unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function accCall(path, opt = {}) {
+    const r = await fetch(ACC + path, { method: opt.method || 'GET', headers: { ...(acct.token ? { authorization: 'Bearer ' + acct.token } : {}), ...(opt.body ? { 'content-type': 'application/json' } : {}) }, body: opt.body ? JSON.stringify(opt.body) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401 && acct.token) { signOut(true); throw new Error('You were signed out. Sign in again.'); }
+    if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.');
+    return d;
   }
-
-  function card(p, slim) {
-    const ok = available(p), d = pick(p);
-    const sub = p.comingSoon ? 'In development' : ok ? `${p.category}${p.version ? ' · v' + esc(p.version) : ''}` : `Not on ${PLATFORMS[platform()]} yet`;
-    const btn = p.comingSoon ? '' : ok ? `<span class="btn small" data-act="get" data-id="${p.id}">${d ? 'Get' : 'Open'}</span>` : `<span class="btn small quiet" data-act="request" data-id="${p.id}">Request</span>`;
-    const pic = p.shots?.[0] ? `<img src="${esc(p.shots[0])}" alt="" loading="lazy" draggable="false">` : `<span class="nopic">${ball(p, 'big')}</span>`;
-    return `<button class="card${ok ? '' : ' off'}${slim ? ' slim' : ''}" data-open="${p.id}" style="${tint(p)}">${slim ? '' : `<span class="pic">${pic}</span>`}<span class="row">${ball(p)}<span class="meta"><span class="name">${esc(p.name)}</span><span class="sub">${sub}</span></span>${btn}</span></button>`;
+  async function signIn(who, password) {
+    const { salt } = await accCall('/prelogin', { method: 'POST', body: { email: who } });
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(salt), iterations: 310000 }, base, 512));
+    const r = await accCall('/login', { method: 'POST', body: { email: who, auth: b64(bits.slice(0, 32)), device: 'Zenith Hub (' + PLATFORMS[detected] + ')' } });
+    Object.assign(acct, { token: r.token, email: r.email, name: (r.usernames || [])[0] || '' }); saveAcct();
+    await syncLibrary();
   }
+  function signOut(quiet) {
+    if (acct.token && !quiet) fetch(ACC + '/sessions/current', { method: 'DELETE', headers: { authorization: 'Bearer ' + acct.token } }).catch(() => {});
+    for (const k of Object.keys(acct)) delete acct[k]; saveAcct(); avatar();
+  }
+  const who = () => acct.name || (acct.email || '').split('@')[0];
 
+  // ---- Library: apps you got here (and, signed in, on every device) ----
+  const lib = (() => { try { return JSON.parse(localStorage.getItem('hub-lib') || '{}'); } catch { return {}; } })();
+  const saveLib = () => { try { localStorage.setItem('hub-lib', JSON.stringify(lib)); } catch {} };
+  async function syncLibrary() {
+    if (!acct.token) return;
+    try { const { apps } = await accCall('/hub/library'); Object.assign(lib, apps); saveLib(); } catch {}
+  }
+  function remember(p) {
+    lib[p.id] = { version: p.version || '', platform: platform(), at: new Date().toISOString() }; saveLib();
+    if (acct.token) accCall('/hub/library', { method: 'POST', body: { id: p.id, version: p.version || '', platform: platform() } }).catch(() => {});
+  }
+  const newer = (a, b) => { const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  const hasUpdate = (p) => lib[p.id] && p.version && lib[p.id].version && newer(p.version, lib[p.id].version);
+
+  // ---- Shared bits ----
+  const ICONS = {
+    home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    lib: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><path d="M16.75 13.5v6.5M13.5 16.75H20"/>',
+    you: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', back: '<path d="M15 5l-7 7 7 7"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  };
+  const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+  const ago = (iso) => { if (!iso) return ''; const d = (Date.now() - Date.parse(iso)) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 30 ? `${Math.floor(d)} days ago` : new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
+  const action = (p, big) => {
+    const cls = `btn${big ? ' wide' : ' small'}`;
+    if (p.comingSoon) return big ? `<button class="${cls}" disabled>In development</button>` : '';
+    if (!available(p)) return `<button class="${cls} quiet" data-act="request" data-id="${p.id}">${big ? `Request for my ${DEVICE_WORD[platform()]}` : 'Request'}</button>`;
+    const d = pick(p);
+    return `<button class="${cls}" data-act="get" data-id="${p.id}">${!d ? 'Open' : hasUpdate(p) ? 'Update' : lib[p.id] ? (big ? 'Install again' : 'Get') : (big ? 'Install' : 'Get')}</button>`;
+  };
+  const platChip = (p) => { const k = platform(); return available(p) ? `<span class="pchip">${PLATFORMS[k]}</span>` : ''; };
+  function row(p, withBtn) {
+    return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
+  }
+  const head = (title, more) => `<div class="shead"><h2>${title}</h2>${more ? `<button class="round" data-act="more" data-more="${more}" aria-label="See all">${svg('arrow')}</button>` : ''}</div>`;
+
+  // ---- Home ----
+  let cat = '';
   function home() {
     if (!catalog) { view.innerHTML = `<div class="empty">Couldn't load the Zenith apps. Check your connection and open Hub again.</div>`; return; }
-    const q = query.trim().toLowerCase();
-    const all = catalog.products.filter((p) => !q || `${p.name} ${p.tagline} ${p.category}`.toLowerCase().includes(q));
-    const yes = all.filter(available), dev = all.filter((p) => p.comingSoon), no = all.filter((p) => !available(p) && !p.comingSoon);
-    const hero = !q && (yes.find((p) => p.featured) || yes[0]);
+    const ps = catalog.products, yes = ps.filter(available), no = ps.filter((p) => !available(p) && !p.comingSoon), dev = ps.filter((p) => p.comingSoon);
+    const cats = [...new Set(ps.filter((p) => !p.comingSoon).map((p) => p.category))];
+    const chips = `<nav class="cats">${[['', 'For you'], ...cats.map((c) => [c, c]), ...(dev.length ? [['dev', 'In development']] : [])].map(([k, l]) => `<button class="cat${cat === k ? ' on' : ''}" data-act="cat" data-cat="${esc(k)}">${esc(l)}</button>`).join('')}</nav>`;
+    if (cat) {
+      const list = cat === 'dev' ? dev : ps.filter((p) => p.category === cat && !p.comingSoon);
+      view.innerHTML = chips + head(cat === 'dev' ? 'In development' : esc(cat)) + `<div class="list">${list.map((p) => row(p, true)).join('')}</div>`;
+      return;
+    }
+    const feat = (yes.filter((p) => p.shots?.length).length ? yes.filter((p) => p.shots?.length) : ps.filter((p) => p.shots?.length)).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
     const word = DEVICE_WORD[platform()];
-    view.innerHTML = `
-      ${hero ? `<section class="hero" style="${tint(hero)}">${hero.shots?.[0] ? `<img class="heropic" src="${esc(hero.shots[0])}" alt="" draggable="false">` : ''}${ball(hero)}<div>
-        <span class="tag">Featured</span><h1>${esc(hero.name)}</h1><p>${esc(hero.tagline)}</p>
-        <div class="actions"><button class="btn" data-act="get" data-id="${hero.id}">${pick(hero) ? 'Install' : 'Open'}</button><button class="btn quiet" data-open="${hero.id}">Details</button></div></div></section>` : ''}
-      ${yes.length ? `<h2>For your ${word} <small>${PLATFORMS[platform()]}</small></h2><div class="grid">${yes.map(card).join('')}</div>` : ''}
-      ${no.length ? `<h2>Not on ${PLATFORMS[platform()]} yet <small>Ask for your ${word} and it goes straight to the developer</small></h2><div class="grid slimgrid">${no.map((p) => card(p, true)).join('')}</div>` : ''}
-      ${dev.length ? `<h2>In development <small>Not out yet</small></h2><div class="grid slimgrid">${dev.map((p) => card(p, true)).join('')}</div>` : ''}
-      ${!all.length ? `<div class="empty">No Zenith app matches "${esc(query)}".</div>` : ''}`;
+    view.innerHTML = `${chips}
+      ${feat.length ? `<div class="carousel">${feat.map((p) => `<div class="slide" style="${tint(p)}">
+        <button class="banner" data-open="${p.id}"><img src="${esc(p.shots[0])}" alt="" draggable="false"><span class="shade"></span><span class="pitch">${esc(p.tagline)}</span></button>
+        <div class="under" data-open="${p.id}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.category)}${p.version ? ' · v' + esc(p.version) : ''}</span></span>${action(p)}</div></div>`).join('')}</div>` : ''}
+      ${yes.length ? head(`Recommended for you on ${PLATFORMS[platform()]}`, 'yes') + `<div class="list">${yes.map((p) => row(p)).join('')}</div>` : ''}
+      ${no.length ? head(`Not on your ${word} yet`) + `<p class="hint">Ask for your ${word} and it goes straight to the developer.</p><div class="list">${no.map((p) => row(p, true)).join('')}</div>` : ''}
+      ${dev.length ? head('In development') + `<div class="list">${dev.map((p) => row(p)).join('')}</div>` : ''}`;
   }
 
+  // ---- Search ----
+  function search() {
+    view.innerHTML = `<label class="search big">${svg('search')}<input id="q" type="search" placeholder="Search Zenith apps" autocomplete="off" spellcheck="false" value="${esc(query)}"></label><div id="results"></div>`;
+    const draw = () => {
+      const q = query.trim().toLowerCase();
+      const all = (catalog?.products || []).filter((p) => !q || `${p.name} ${p.tagline} ${p.category} ${p.about}`.toLowerCase().includes(q));
+      $('#results').innerHTML = all.length ? `<div class="list">${all.map((p) => row(p, true)).join('')}</div>` : `<div class="empty">No Zenith app matches "${esc(query)}".</div>`;
+    };
+    $('#q').addEventListener('input', (e) => { query = e.target.value; draw(); });
+    draw(); if (!document.body.classList.contains('tv')) setTimeout(() => $('#q')?.focus(), 0);
+  }
+
+  // ---- Library ----
+  function library() {
+    const mine = (catalog?.products || []).filter((p) => lib[p.id]);
+    const ups = mine.filter(hasUpdate);
+    view.innerHTML = `<h1 class="ptitle">Library</h1>
+      ${acct.token ? '' : `<div class="note">Apps you get on this ${DEVICE_WORD[platform()]} show up here. <button class="link" data-act="signin">Sign in</button> to see them on every device.</div>`}
+      ${ups.length ? head(`Updates (${ups.length})`) + `<div class="list">${ups.map((p) => row(p, true)).join('')}</div>` : ''}
+      ${head('Your apps')}${mine.length ? `<div class="list">${mine.map((p) => `<div class="lrow" data-open="${p.id}" tabindex="0" role="button">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${lib[p.id].version ? 'v' + esc(lib[p.id].version) + ' · ' : ''}${PLATFORMS[lib[p.id].platform] || ''} · got ${ago(lib[p.id].at)}</span></span>${action(p)}</div>`).join('')}</div>` : `<div class="empty">Nothing yet. Apps you get from Hub land here.</div>`}`;
+  }
+
+  // ---- You ----
+  function you() {
+    view.innerHTML = `<h1 class="ptitle">You</h1>
+      <div class="acard">${avatarHtml(true)}<div class="meta"><b>${acct.token ? esc(who()) : 'Not signed in'}</b><span class="line">${acct.token ? esc(acct.email || '') : 'One Zenith account for every Zenith app'}</span></div>
+        ${acct.token ? '<button class="btn small quiet" data-act="signout">Sign out</button>' : '<button class="btn small" data-act="signin">Sign in</button>'}</div>
+      <div class="list menu">
+        <button class="lrow" data-act="settings"><span class="meta"><b>Settings</b><span class="line">Device, download type, effects</span></span>${svg('arrow')}</button>
+        <button class="lrow" data-act="portal"><span class="meta"><b>Manage your Zenith account</b><span class="line">Profiles, devices, username</span></span>${svg('arrow')}</button>
+        <div class="lrow static"><span class="meta"><b>Zenith Hub</b><span class="line">Version ${esc(window.__HUB_VERSION || '0.1.0')} · made by glitch</span></span></div>
+      </div>`;
+  }
+
+  // ---- An app's page ----
   function detail(id) {
     const p = catalog?.products.find((x) => x.id === id);
     if (!p) return home();
-    const plat = platform(), d = pick(p), ok = available(p);
+    const plat = platform(), d = pick(p);
     const mine = (p.downloads || []).filter((x) => x.platform === plat);
-    const plats = Object.keys(PLATFORMS).filter((k) => (p.downloads || []).some((x) => x.platform === k) || p.web);
-    view.innerHTML = `
-      <button class="back" data-act="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>All apps</button>
-      <div class="head">${ball(p)}<div><h1>${esc(p.name)}</h1><div class="by">glitch</div><div class="actions">
-        ${p.comingSoon ? '<button class="btn" disabled>In development</button>'
-          : ok ? `<button class="btn" data-act="get" data-id="${p.id}">${d ? `Install${d.label ? ' ' + esc(d.label) : ''}` : 'Open website'}</button>${d && p.web ? `<button class="btn quiet" data-act="web" data-id="${p.id}">Open website</button>` : ''}`
-          : `<button class="btn quiet" data-act="request" data-id="${p.id}">Request for my ${DEVICE_WORD[plat]}</button>`}
-      </div></div></div>
-      <div class="stats">${p.version ? `<div><b>v${esc(p.version)}</b>Version</div>` : ''}${d?.size ? `<div><b>${esc(d.size)}</b>Download</div>` : ''}${d ? `<div><b>${esc(KINDS[d.kind]?.[1] || d.kind)}</b>${esc(KINDS[d.kind]?.[0] || '')}</div>` : ''}<div><b>${esc(p.category)}</b>Category</div></div>
+    const plats = Object.keys(PLATFORMS).filter((k) => (p.downloads || []).some((x) => x.platform === k));
+    const hist = (p.history || []).filter((h) => h.notes);
+    const clean = (s) => esc(String(s || '').replace(/^#.*\n+/, ''));
+    view.innerHTML = `<div class="apage" style="${tint(p)}"><div class="glow"></div>
+      <button class="round" data-act="back" aria-label="Back">${svg('back')}</button>
+      <div class="ahead">${ball(p)}<div><h1>${esc(p.name)}</h1><div class="by">glitch</div>${p.comingSoon ? '<div class="by">In development</div>' : ''}</div></div>
+      <div class="astats">
+        <div><b>${p.version ? 'v' + esc(p.version) : '–'}</b><span>Version</span></div>
+        <div><b>${esc(d?.size || (p.web ? 'Web' : '–'))}</b><span>${d ? 'Download' : 'Size'}</span></div>
+        <div><b>${esc(p.category)}</b><span>Category</span></div>
+        <div><b>${plats.length || (p.web ? 1 : 0)}</b><span>${plats.length === 1 ? 'Platform' : 'Platforms'}</span></div>
+      </div>
+      <div class="aact">${action(p, true)}${d && p.web ? `<button class="btn wide quiet" data-act="web" data-id="${p.id}">Website</button>` : ''}</div>
       ${p.shots?.length ? `<div class="shots">${p.shots.map((u, i) => `<button class="shot" data-act="shot" data-id="${p.id}" data-i="${i}"><img src="${esc(u)}" alt="${esc(p.name)} screenshot ${i + 1}" loading="lazy" draggable="false"></button>`).join('')}</div>` : ''}
-      <div class="section"><h3>About</h3><p>${esc(p.about)}</p></div>
-      ${p.notes ? `<div class="section"><h3>What's new${p.version ? ' in ' + esc(p.version) : ''}</h3><div class="notes">${esc(p.notes.replace(/^#.*\n+/, ''))}</div></div>` : ''}
-      ${mine.length > 1 ? `<div class="section"><h3>Other downloads for ${PLATFORMS[plat]}</h3><div class="files">${mine.map((x, i) => `<div class="file"><span class="what">${esc(KINDS[x.kind]?.[0] || x.kind)}${x.label ? ' · ' + esc(x.label) : ''}<small>${esc(x.name)}${x.size ? ' · ' + esc(x.size) : ''}</small></span><button class="btn small quiet" data-act="file" data-id="${p.id}" data-i="${(p.downloads || []).indexOf(x)}">Download</button></div>`).join('')}</div></div>` : ''}
-      ${plats.length ? `<div class="section"><h3>Available on</h3><div class="plats">${plats.map((k) => `<span class="plat${k === plat ? ' on' : ''}">${PLATFORMS[k]}</span>`).join('')}</div></div>` : ''}`;
+      <section class="block"><h3>About this app</h3><p class="clamp" id="about">${esc(p.about)}</p>${p.about.length > 160 ? '<button class="link" data-act="expand" data-t="about">More</button>' : ''}
+        <div class="tags">${plats.map((k) => `<span class="pchip${k === plat ? ' hot' : ''}">${PLATFORMS[k]}</span>`).join('')}${p.web ? '<span class="pchip">Web</span>' : ''}</div></section>
+      ${p.notes ? `<section class="block"><h3>What's new</h3><div class="meta2">${p.version ? 'v' + esc(p.version) : ''}${p.released ? ' · ' + ago(p.released) : ''}</div><p class="pre clamp" id="news">${clean(p.notes)}</p><button class="link" data-act="expand" data-t="news">More</button></section>` : ''}
+      ${hist.length > 1 ? `<section class="block"><h3>Update history</h3>${hist.map((h) => `<details class="rel"><summary><b>v${esc(h.version)}</b><span>${ago(h.date)}</span>${svg('down')}</summary><p class="pre">${clean(h.notes)}</p></details>`).join('')}</section>` : ''}
+      ${mine.length > 1 ? `<section class="block"><h3>Other downloads for ${PLATFORMS[plat]}</h3>${mine.map((x) => `<div class="file"><span class="what">${esc(KINDS[x.kind]?.[0] || x.kind)}${x.label ? ' · ' + esc(x.label) : ''}<small>${esc(x.name)}${x.size ? ' · ' + esc(x.size) : ''}</small></span><button class="btn small quiet" data-act="file" data-id="${p.id}" data-i="${(p.downloads || []).indexOf(x)}">Download</button></div>`).join('')}</section>` : ''}
+    </div>`;
   }
 
+  // ---- Sign-in screen (first open, or from You / Library) ----
+  function gate(first) {
+    const el = $('#gate');
+    el.innerHTML = `<div class="gbox"><span class="ball hub big"></span><h1>Zenith Hub</h1><p>Sign in with your Zenith account, the same one every Zenith app uses.</p>
+      <form id="gform"><input id="gwho" autocomplete="username" placeholder="Email or username" required><input id="gpw" type="password" autocomplete="current-password" placeholder="Password" required>
+      <button class="btn wide" id="ggo">Sign in</button></form>
+      <button class="btn wide quiet" data-act="skip">${first ? 'Continue without signing in' : 'Not now'}</button>
+      <button class="link" data-act="newacct">Make a Zenith account</button></div>`;
+    el.hidden = false; setTimeout(() => $('#gwho').focus(), 0);
+    $('#gform').onsubmit = async (e) => {
+      e.preventDefault(); const b = $('#ggo'); b.disabled = true; b.textContent = 'Signing in';
+      try { await signIn($('#gwho').value.trim(), $('#gpw').value); closeGate(); toast(`Signed in as ${who()}.`); go(route, false); }
+      catch (err) { b.disabled = false; b.textContent = 'Sign in'; toast(err.message); }
+    };
+  }
+  function closeGate() { $('#gate').hidden = true; $('#gate').innerHTML = ''; const first = !settings.gateSeen; settings.gateSeen = true; save(); avatar(); if (first && !settings.firstRunDone) firstRun(); }
+  const avatarHtml = (big) => `<span class="avatar${big ? ' big' : ''}">${acct.token ? esc(who().slice(0, 1).toUpperCase()) : svg('you')}</span>`;
+  function avatar() { $('#me').innerHTML = avatarHtml(); $('#me').setAttribute('aria-label', acct.token ? 'You: ' + who() : 'Sign in'); }
+
+  // ---- Tabs and pages ----
   let route = 'home';
+  const TABS = ['home', 'search', 'lib', 'you'];
   function go(r, push = true) {
     route = r;
     if (push) history.pushState({ r }, '');
-    r === 'home' ? home() : detail(r.slice(4));
-    chip();
+    ({ home, search, lib: library, you }[r] || (() => detail(r.slice(4))))();
+    document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (TABS.includes(r) ? r : 'home')));
+    document.body.classList.toggle('inapp', !TABS.includes(r));
     view.scrollTop = 0; window.scrollTo(0, 0);
-    if (document.body.classList.contains('tv')) setTimeout(() => $('#view .btn, #view .card, #view .back')?.focus(), 0);
+    if (document.body.classList.contains('tv')) setTimeout(() => $('#view .btn, #view .lrow, #view .round, #view .banner')?.focus(), 0);
   }
   addEventListener('popstate', (e) => go(e.state?.r || 'home', false));
 
@@ -140,7 +259,7 @@
   async function get(p, d) {
     if (!d) { if (p.web) open(p.web); return; }
     if (busy.has(p.id)) return;
-    if (!T) { open(d.url); return; }
+    if (!T) { remember(p); open(d.url); return; }
     const android = !!window.HubAndroid;
     // Hub on Android can only install an APK (a different device type's file goes to the browser)
     if (android && d.kind !== 'apk') { open(d.url); return; }
@@ -154,6 +273,7 @@
     });
     try {
       const path = await invoke('download', { id: p.id, url: d.url, name: d.name });
+      remember(p);
       if (android) {
         // Android asks the user to confirm the install
         const r = window.HubAndroid.install(path);
@@ -262,7 +382,7 @@
     const plat = platform(), fmt = formatFor(plat);
     sheet(`<h2>Set up for your ${DEVICE_WORD[plat]}</h2>
       <p>Hub checked this device: it's <b>${PLATFORMS[plat]}</b>${device?.os_name ? ' (' + esc(device.os_name) + ')' : ''}, so downloads will be <b>${KINDS[fmt][0]} (${KINDS[fmt][1]})</b>.</p>
-      <p>If that's not right, or you'd rather get a different type, change it any time in Settings (the gear at the top right).</p>
+      <p>If that's not right, or you'd rather get a different type, change it any time under You, Settings.</p>
       <div class="end"><button class="btn quiet" id="fr-set">Open Settings</button><button class="btn" data-act="close">Looks right</button></div>`);
     $('#fr-set').onclick = () => settingsSheet();
     settings.firstRunDone = true; save();
@@ -289,6 +409,16 @@
       const p = catalog?.products.find((x) => x.id === act.dataset.id);
       switch (act.dataset.act) {
         case 'home': return go('home');
+        case 'back': return history.length > 1 ? history.back() : go('home');
+        case 'cat': cat = act.dataset.cat; return home();
+        case 'more': cat = ''; return go('search');
+        case 'signin': return gate(false);
+        case 'skip': return closeGate();
+        case 'signout': signOut(); toast('Signed out.'); return you();
+        case 'settings': return settingsSheet();
+        case 'portal': return open('https://account.glitchthekillah.com');
+        case 'newacct': return open('https://account.glitchthekillah.com/#signup');
+        case 'expand': { const el = document.getElementById(act.dataset.t); el?.classList.toggle('open'); act.textContent = el?.classList.contains('open') ? 'Less' : 'More'; return; }
         case 'close': return closeSheet();
         case 'get': return p && get(p, pick(p));
         case 'file': return p && get(p, p.downloads[+act.dataset.i]);
@@ -300,15 +430,16 @@
     const card = e.target.closest('[data-open]');
     if (card) go('app:' + card.dataset.open);
   });
-  $('#home').onclick = () => { query = ''; $('#q').value = ''; go('home'); };
-  $('#gear').onclick = settingsSheet;
-  $('#devchip').onclick = settingsSheet;
-  $('#q').addEventListener('input', (e) => { query = e.target.value; if (route !== 'home') go('home'); else home(); });
+  $('#home').onclick = () => { cat = ''; go('home'); };
+  $('#me').onclick = () => (acct.token ? go('you') : gate(false));
+  document.querySelectorAll('#tabs [data-tab]').forEach((b) => (b.onclick = () => { if (b.dataset.tab === 'home') cat = ''; go(b.dataset.tab); }));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('.lrow[data-open]')) e.target.click(); });
 
   // ---- Remote / arrow-key navigation (TVs, keyboards): move focus to the nearest item in that direction ----
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') {
       if (!$('#sheet').hidden) { e.preventDefault(); return closeSheet(); }
+      if (!$('#gate').hidden) { e.preventDefault(); return closeGate(); }
       if (route !== 'home') { e.preventDefault(); return history.back(); }
     }
     const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
@@ -335,11 +466,12 @@
   (async () => {
     applyFx();
     await detect();
-    chip();
-    await load();
+    avatar();
+    await Promise.all([load(), syncLibrary()]);
     go('home', false);
     history.replaceState({ r: 'home' }, '');
-    if (!settings.firstRunDone) firstRun();
+    if (!acct.token && !settings.gateSeen) gate(true);
+    else if (!settings.firstRunDone) firstRun();
     try { window.__HUB_VERSION = await T?.app.getVersion(); } catch {}
   })();
 })();
