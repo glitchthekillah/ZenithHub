@@ -1,11 +1,11 @@
 :root {
-  --bg: #0b0b10; --panel: #14141c; --panel2: #1b1b26; --line: #262636; --text: #ececf4; --muted: #9a9ab0; --dim: #5e5e74;
+  --bg: #0b0b10; --panel: rgba(18,18,28,.58); --panel2: rgba(30,30,44,.62); --line: rgba(255,255,255,.08); --text: #ececf4; --muted: #9a9ab0; --dim: #5e5e74;
   --accent: #8a7dff; --accent2: #ff5fb7; --ok: #4fd18b; --r: 18px;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; height: 100%; background: transparent; color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -37,16 +37,26 @@ h2 small { font-size: 13px; color: var(--muted); font-weight: 400; }
 /* Hero */
 .hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 28px; padding: 34px 36px; border-radius: 26px; min-height: 230px;
   background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--a) 40%, transparent), transparent 55%), radial-gradient(120% 140% at 100% 100%, color-mix(in srgb, var(--c) 45%, transparent), transparent 60%), var(--panel); }
-.hero .ball { width: 132px; height: 132px; }
+.hero .ball, .hero .appicon { width: 132px; height: 132px; position: relative; }
+.hero > div { position: relative; }
+.heropic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: .28; mask-image: linear-gradient(90deg, transparent 0, #000 45%); -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 45%); }
 .hero h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: -.4px; }
 .hero p { margin: 0 0 18px; color: #d4d4e4; max-width: 560px; font-size: 16px; }
 .tag { display: inline-block; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 8px; }
 
 /* Cards */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
-.card { display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: var(--r); background: var(--panel); text-align: left; width: 100%; transition: background .15s; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.card { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: var(--r); background: var(--panel); text-align: left; width: 100%; transition: background .15s, transform .15s; }
+.card:hover { transform: translateY(-2px); }
+.card .pic { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--a) 35%, transparent), transparent 60%), radial-gradient(120% 120% at 100% 100%, color-mix(in srgb, var(--c) 40%, transparent), transparent 60%), rgba(0,0,0,.25); }
+.card .pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.card .nopic { display: grid; place-items: center; height: 100%; }
+.card .row { display: flex; gap: 12px; align-items: center; padding: 12px 14px; }
 .card:hover { background: var(--panel2); }
-.card .ball { width: 58px; height: 58px; }
+.card .row .ball, .card .row .appicon { width: 46px; height: 46px; }
+.ball.big, .appicon.big { width: 96px; height: 96px; }
+.appicon { display: inline-block; width: 28px; height: 28px; flex: none; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0,0,0,.35)); }
+.card.off .appicon, .card.off .pic img { filter: grayscale(1); }
 .card .meta { flex: 1; min-width: 0; }
 .card .name { display: block; font-weight: 650; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card .sub { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -64,7 +74,13 @@ h2 small { font-size: 13px; color: var(--muted); font-weight: 400; }
 .back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); margin-bottom: 18px; padding: 6px 10px 6px 4px; border-radius: 10px; }
 .back:hover { color: var(--text); }
 .head { display: flex; gap: 28px; align-items: center; }
-.head .ball { width: 120px; height: 120px; }
+.head .ball, .head .appicon { width: 120px; height: 120px; }
+.shots { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 10px; margin-top: 16px; }
+.shot { flex: none; height: 300px; border-radius: 14px; overflow: hidden; scroll-snap-align: start; border: 1px solid var(--line); padding: 0; }
+.shot img { height: 100%; width: auto; display: block; }
+.box.wide { width: min(1200px, 100%); }
+.viewer img { width: 100%; max-height: 72vh; object-fit: contain; display: block; border-radius: 12px; }
+.viewer .count { color: var(--muted); align-self: center; }
 .head h1 { margin: 0; font-size: 32px; letter-spacing: -.3px; }
 .head .by { color: var(--accent); font-weight: 600; margin: 2px 0 10px; }
 .stats { display: flex; gap: 26px; color: var(--muted); font-size: 13px; margin: 18px 0; }
@@ -98,12 +114,30 @@ textarea { width: 100%; min-height: 80px; resize: vertical; }
 
 /* TV: bigger targets, everything reachable with the remote */
 body.tv { font-size: 18px; }
-body.tv .card .ball { width: 72px; height: 72px; }
+body.tv .card .row .ball, body.tv .card .row .appicon { width: 56px; height: 56px; }
 body.tv .btn { height: 48px; }
 body.tv :focus-visible, body.tv :focus { outline: 4px solid #fff; outline-offset: 4px; }
 
 @media (max-width: 720px) {
   .top { padding: 10px 14px; gap: 8px; flex-wrap: wrap; } .search { order: 5; max-width: none; flex-basis: 100%; } .brand span:last-child { display: none; }
-  main { padding: 14px 14px 50px; } .hero { flex-direction: column; text-align: center; padding: 26px 20px; } .hero .ball { width: 96px; height: 96px; }
+  main { padding: 14px 14px 50px; } .hero { flex-direction: column; text-align: center; padding: 26px 20px; } .hero .ball, .hero .appicon { width: 96px; height: 96px; } .shot { height: 220px; }
   .head { flex-direction: column; text-align: center; gap: 14px; } .head .ball { width: 96px; height: 96px; } .actions, .stats { justify-content: center; }
 }
+
+/* The liquid sky behind everything (same as every Zenith app), drawn by js/sky.js */
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#0a0f16}
+.sky i{position:absolute;border-radius:50%;filter:blur(90px)}
+.sky .g1{width:62vw;height:52vh;left:-14vw;top:-22vh;background:#f2c14e;opacity:.22;animation:au1 34s ease-in-out infinite alternate}
+.sky .g2{width:56vw;height:58vh;right:-16vw;top:-18vh;background:#1f4fd0;opacity:.45;animation:au2 42s ease-in-out infinite alternate}
+.sky .g3{width:60vw;height:46vh;right:6vw;bottom:-34vh;background:#0c2470;opacity:.5;animation:au1 50s ease-in-out infinite alternate-reverse}
+.sky .g4{width:44vw;height:44vh;left:6vw;bottom:-30vh;background:#2f8fff;opacity:.3;animation:au2 46s ease-in-out infinite alternate-reverse}
+.sky::after{content:'';position:absolute;inset:0;background:radial-gradient(130% 100% at 50% 35%,transparent 40%,rgba(4,4,9,.82)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E")}
+.still .sky i{animation:none}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+body.liquid .sky i{display:none}
+body.liquid .sky::after{background:radial-gradient(130% 100% at 50% 35%,transparent 55%,rgba(4,4,9,.55)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E")}
+.card, .section, .hero, .box, .search, .chip { backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); border: 1px solid var(--line); }
+.top { background: rgba(8,8,14,.35); }
+/* Lighter effects (slow devices, or Settings > Effects): no glass blur, smaller still sky */
+body.lowfx .card, body.lowfx .section, body.lowfx .hero, body.lowfx .box, body.lowfx .search, body.lowfx .chip, body.lowfx .top { backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.lowfx { --panel: rgba(18,18,28,.88); --panel2: rgba(30,30,44,.9); }

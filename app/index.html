@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/hub.css">
 </head>
 <body>
+<div class="sky" aria-hidden="true"><canvas id="sky2"></canvas><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div>
 <header class="top">
   <button class="brand" id="home" aria-label="Zenith Hub home"><span class="ball hub"></span><span>Zenith Hub</span></button>
   <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Search Zenith apps" autocomplete="off" spellcheck="false"></label>
@@ -16,6 +17,7 @@
 <main id="view" tabindex="-1"><div class="loading"><span class="ball hub pulse"></span></div></main>
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" class="toast" hidden></div>
+<script src="js/sky.js"></script>
 <script src="js/hub.js"></script>
 </body>
 </html>

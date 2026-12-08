@@ -68,7 +68,10 @@
 
   // ---- Views ----
   const view = $('#view');
-  const ball = (p, cls = '') => `<span class="ball ${cls}" style="--a:${p.color[0]};--b:${p.color[1]};--c:${p.color[2]}"></span>`;
+  // The app's real logo when the catalog has one, else its colour ball
+  const ball = (p, cls = '') => p.icon ? `<img class="appicon ${cls}" src="${esc(p.icon)}" alt="" loading="lazy" draggable="false">`
+    : `<span class="ball ${cls}" style="--a:${p.color[0]};--b:${p.color[1]};--c:${p.color[2]}"></span>`;
+  const tint = (p) => `--a:${p.color[0]};--b:${p.color[1]};--c:${p.color[2]}`;
 
   function chip() {
     const p = platform();
@@ -79,7 +82,8 @@
     const ok = available(p), d = pick(p);
     const sub = p.comingSoon ? 'Coming soon' : ok ? `${p.category}${p.version ? ' · v' + esc(p.version) : ''}` : `Not on ${PLATFORMS[platform()]} yet`;
     const btn = p.comingSoon ? '' : ok ? `<span class="btn small" data-act="get" data-id="${p.id}">${d ? 'Get' : 'Open'}</span>` : `<span class="btn small quiet" data-act="request" data-id="${p.id}">Request</span>`;
-    return `<button class="card${ok ? '' : ' off'}" data-open="${p.id}">${ball(p)}<span class="meta"><span class="name">${esc(p.name)}</span><span class="sub">${sub}</span></span>${btn}</button>`;
+    const pic = p.shots?.[0] ? `<img src="${esc(p.shots[0])}" alt="" loading="lazy" draggable="false">` : `<span class="nopic">${ball(p, 'big')}</span>`;
+    return `<button class="card${ok ? '' : ' off'}" data-open="${p.id}" style="${tint(p)}"><span class="pic">${pic}</span><span class="row">${ball(p)}<span class="meta"><span class="name">${esc(p.name)}</span><span class="sub">${sub}</span></span>${btn}</span></button>`;
   }
 
   function home() {
@@ -90,7 +94,7 @@
     const hero = !q && (yes.find((p) => p.featured) || yes[0]);
     const word = DEVICE_WORD[platform()];
     view.innerHTML = `
-      ${hero ? `<section class="hero" style="--a:${hero.color[0]};--b:${hero.color[1]};--c:${hero.color[2]}">${ball(hero)}<div>
+      ${hero ? `<section class="hero" style="${tint(hero)}">${hero.shots?.[0] ? `<img class="heropic" src="${esc(hero.shots[0])}" alt="" draggable="false">` : ''}${ball(hero)}<div>
         <span class="tag">Featured</span><h1>${esc(hero.name)}</h1><p>${esc(hero.tagline)}</p>
         <div class="actions"><button class="btn" data-act="get" data-id="${hero.id}">${pick(hero) ? 'Install' : 'Open'}</button><button class="btn quiet" data-open="${hero.id}">Details</button></div></div></section>` : ''}
       ${yes.length ? `<h2>For your ${word} <small>${PLATFORMS[platform()]}</small></h2><div class="grid">${yes.map(card).join('')}</div>` : ''}
@@ -112,6 +116,7 @@
           : `<button class="btn quiet" data-act="request" data-id="${p.id}">Request for my ${DEVICE_WORD[plat]}</button>`}
       </div></div></div>
       <div class="stats">${p.version ? `<div><b>v${esc(p.version)}</b>Version</div>` : ''}${d?.size ? `<div><b>${esc(d.size)}</b>Download</div>` : ''}${d ? `<div><b>${esc(KINDS[d.kind]?.[1] || d.kind)}</b>${esc(KINDS[d.kind]?.[0] || '')}</div>` : ''}<div><b>${esc(p.category)}</b>Category</div></div>
+      ${p.shots?.length ? `<div class="shots">${p.shots.map((u, i) => `<button class="shot" data-act="shot" data-id="${p.id}" data-i="${i}"><img src="${esc(u)}" alt="${esc(p.name)} screenshot ${i + 1}" loading="lazy" draggable="false"></button>`).join('')}</div>` : ''}
       <div class="section"><h3>About</h3><p>${esc(p.about)}</p></div>
       ${p.notes ? `<div class="section"><h3>What's new${p.version ? ' in ' + esc(p.version) : ''}</h3><div class="notes">${esc(p.notes.replace(/^#.*\n+/, ''))}</div></div>` : ''}
       ${mine.length > 1 ? `<div class="section"><h3>Other downloads for ${PLATFORMS[plat]}</h3><div class="files">${mine.map((x, i) => `<div class="file"><span class="what">${esc(KINDS[x.kind]?.[0] || x.kind)}${x.label ? ' · ' + esc(x.label) : ''}<small>${esc(x.name)}${x.size ? ' · ' + esc(x.size) : ''}</small></span><button class="btn small quiet" data-act="file" data-id="${p.id}" data-i="${(p.downloads || []).indexOf(x)}">Download</button></div>`).join('')}</div></div>` : ''}
@@ -201,6 +206,40 @@
     setTimeout(() => $('#note')?.focus(), 0);
   }
 
+  // ---- Screenshot viewer: full size, left/right through them ----
+  function viewer(p, i) {
+    const n = p.shots.length; i = (i + n) % n;
+    sheet(`<div class="viewer"><img src="${esc(p.shots[i])}" alt=""><div class="end">${n > 1 ? `<button class="btn quiet" id="v-prev">Previous</button><span class="count">${i + 1} / ${n}</span><button class="btn quiet" id="v-next">Next</button>` : ''}<button class="btn" data-act="close">Close</button></div></div>`);
+    $('#sheet .box').classList.add('wide');
+    if (n > 1) { $('#v-prev').onclick = () => viewer(p, i - 1); $('#v-next').onclick = () => viewer(p, i + 1); }
+  }
+
+  // ---- Effects: the sky drops to lighter effects when the device struggles (fps guard), or by choice ----
+  const applyFx = () => {
+    const light = settings.fx === 'light' || (settings.fx !== 'full' && settings.autoLight);
+    document.body.classList.toggle('lowfx', light);
+    document.body.classList.toggle('calm', settings.fx === 'light');
+  };
+  (() => {
+    let frames = 0, start = 0, slow = 0;
+    const tick = (t) => {
+      if (settings.fx && settings.fx !== 'auto') { start = 0; return requestAnimationFrame(tick); }
+      if (document.hidden) { start = 0; return requestAnimationFrame(tick); }
+      if (!start) { start = t; frames = 0; }
+      frames++;
+      if (t - start >= 3000) {
+        const fps = frames * 1000 / (t - start);
+        slow = fps < 40 ? slow + 1 : 0; start = t; frames = 0;
+        if (slow >= 2 && !settings.autoLight) {
+          settings.autoLight = true; save(); applyFx();
+          toast(`Hub was running slowly (about ${Math.round(fps)} fps), so it switched to lighter effects. Change it in Settings > Effects.`);
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })();
+
   // ---- Settings ----
   function settingsSheet() {
     const plat = platform();
@@ -209,9 +248,12 @@
         <select id="s-plat"><option value="auto">This device (${PLATFORMS[detected]})</option>${Object.entries(PLATFORMS).map(([k, v]) => `<option value="${k}"${settings.platform === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
       <div class="row"><label for="s-fmt">Download type for ${PLATFORMS[plat]}<small>Used when an app offers more than one</small></label>
         <select id="s-fmt">${FORMATS[plat].map((k) => `<option value="${k}"${formatFor(plat) === k ? ' selected' : ''}>${KINDS[k][0]} (${KINDS[k][1]})</option>`).join('')}</select></div>
+      <div class="row"><label for="s-fx">Effects<small>${settings.autoLight && (settings.fx || 'auto') === 'auto' ? 'Auto switched to lighter effects because Hub was running slowly' : 'Auto goes lighter if Hub runs slowly'}</small></label>
+        <select id="s-fx">${[['auto', 'Auto'], ['full', 'Full'], ['light', 'Light']].map(([k, v]) => `<option value="${k}"${(settings.fx || 'auto') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
       <div class="row"><label>Zenith Hub<small>Version ${esc(window.__HUB_VERSION || '0.1.0')}</small></label></div>
       <div class="end"><button class="btn" data-act="close">Done</button></div>`);
     $('#s-plat').onchange = (e) => { settings.platform = e.target.value; save(); settingsSheet(); go(route, false); };
+    $('#s-fx').onchange = (e) => { settings.fx = e.target.value; if (settings.fx !== 'auto') settings.autoLight = false; save(); applyFx(); settingsSheet(); };
     $('#s-fmt').onchange = (e) => { settings.formats[platform()] = e.target.value; save(); go(route, false); };
   }
 
@@ -251,6 +293,7 @@
         case 'file': return p && get(p, p.downloads[+act.dataset.i]);
         case 'web': return p?.web && open(p.web);
         case 'request': return p && requestSheet(p);
+        case 'shot': return p && viewer(p, +act.dataset.i);
       }
     }
     const card = e.target.closest('[data-open]');
@@ -289,6 +332,7 @@
 
   // ---- Start ----
   (async () => {
+    applyFx();
     await detect();
     chip();
     await load();
