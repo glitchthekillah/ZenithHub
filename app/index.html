@@ -8,9 +8,10 @@
 </head>
 <body>
 <div class="sky" aria-hidden="true"><canvas id="sky2"></canvas><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div>
-<header class="top">
+<header class="top" data-tauri-drag-region>
   <button class="brand" id="home" aria-label="Zenith Hub home"><span class="ball hub"></span><span>Zenith Hub</span></button>
-  <button class="mebtn" id="me" aria-label="Sign in"></button>
+  <span class="topr"><button class="mebtn" id="me" aria-label="Sign in"></button>
+  <span class="winbtns" id="winbtns" hidden><button data-win="min" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button data-win="max" aria-label="Maximize"><svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg></button><button data-win="close" class="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span></span>
 </header>
 <main id="view" tabindex="-1"><div class="loading"><span class="ball hub pulse"></span></div></main>
 <nav class="tabs" id="tabs">

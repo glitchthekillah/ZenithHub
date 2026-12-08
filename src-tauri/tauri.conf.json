@@ -6,7 +6,7 @@
   "build": { "frontendDist": "../app" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "label": "main", "title": "Zenith Hub", "width": 1180, "height": 780, "minWidth": 720, "minHeight": 520, "backgroundColor": "#0b0b10", "center": true }],
+    "windows": [{ "label": "main", "title": "Zenith Hub", "width": 1180, "height": 780, "minWidth": 720, "minHeight": 520, "backgroundColor": "#0b0b10", "center": true, "decorations": false, "shadow": true }],
     "security": { "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' ipc: http://ipc.localhost https://accounts.glitchthekillah.com" }
   },
   "bundle": {
