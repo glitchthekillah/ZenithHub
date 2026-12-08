@@ -311,7 +311,6 @@ body.lowfx .lrow, body.lowfx .under, body.lowfx .block, body.lowfx .acard, body.
 .winbtns svg { width: 17px; height: 17px; }
 body.framed .top { padding-top: 12px; }
 body.framed .top > *:not(.topr), body.framed .topr > .mebtn { position: relative; }
-html { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
