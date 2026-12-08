@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zenith Hub</title>
+<link rel="stylesheet" href="css/hub.css">
+</head>
+<body>
+<header class="top">
+  <button class="brand" id="home" aria-label="Zenith Hub home"><span class="ball hub"></span><span>Zenith Hub</span></button>
+  <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Search Zenith apps" autocomplete="off" spellcheck="false"></label>
+  <button class="chip" id="devchip" title="Change the device Hub shows apps for"></button>
+  <button class="icon" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/></svg></button>
+</header>
+<main id="view" tabindex="-1"><div class="loading"><span class="ball hub pulse"></span></div></main>
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<script src="js/hub.js"></script>
+</body>
+</html>
