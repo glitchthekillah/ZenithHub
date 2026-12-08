@@ -318,3 +318,33 @@ html { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent
 ::-webkit-scrollbar-thumb:hover { background: linear-gradient(var(--accent), var(--accent2)); background-clip: padding-box; border: 3px solid transparent; }
 ::-webkit-scrollbar-button { display: none; }
 .top { background: linear-gradient(color-mix(in srgb, var(--bg) 92%, transparent) 60%, transparent); }
+
+/* Featured hero, like Zenithfin's: text on the left, the screenshot fades in from the right */
+.hero2 { position: relative; display: grid; border-radius: 26px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); margin-top: 4px; min-height: 340px;
+  backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); }
+.hslide { grid-area: 1 / 1; position: relative; display: flex; align-items: center; opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s;
+  background: radial-gradient(70% 90% at 0% 100%, color-mix(in srgb, var(--a) 22%, transparent), transparent 70%); }
+.hslide.on { opacity: 1; visibility: visible; }
+.hart { position: absolute; right: 0; top: 0; bottom: 0; height: 100%; aspect-ratio: 16 / 9; max-width: 72%; object-fit: cover; object-position: left top;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.05) 9%, rgba(0,0,0,.2) 17%, rgba(0,0,0,.43) 26%, rgba(0,0,0,.69) 35%, rgba(0,0,0,.89) 44%, #000 56%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.05) 9%, rgba(0,0,0,.2) 17%, rgba(0,0,0,.43) 26%, rgba(0,0,0,.69) 35%, rgba(0,0,0,.89) 44%, #000 56%); }
+.htext { position: relative; z-index: 1; max-width: 44%; padding: 40px 0 52px 40px; display: flex; flex-direction: column; align-items: flex-start; }
+.htext .appicon, .htext .ball { width: 76px; height: 76px; border-radius: 22px; margin-bottom: 16px; box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--b) 90%, transparent); }
+.htext .ball { border-radius: 50%; }
+.htext h1 { margin: 0; font-size: 36px; letter-spacing: -.5px; line-height: 1.1; }
+.htext p { margin: 10px 0 6px; font-size: 17px; color: #dcdcea; line-height: 1.45; }
+.hmeta { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+.hdots { position: absolute; left: 40px; bottom: 18px; z-index: 2; display: flex; gap: 6px; }
+.hdots button { width: 8px; height: 8px; border-radius: 999px; background: rgba(255,255,255,.3); padding: 0; transition: width .3s, background .3s; }
+.hdots button.on { width: 26px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+@media (max-width: 760px) {
+  .hero2 { min-height: 0; }
+  .hslide { flex-direction: column; align-items: stretch; }
+  .hart { position: relative; max-width: none; width: 100%; height: auto; aspect-ratio: 16 / 9; object-position: top;
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+  .htext { max-width: none; padding: 0 20px 44px; margin-top: -46px; }
+  .htext .appicon, .htext .ball { width: 64px; height: 64px; }
+  .htext h1 { font-size: 28px; } .htext p { font-size: 15.5px; }
+  .hdots { left: 50%; transform: translateX(-50%); bottom: 16px; }
+}
+body.lowfx .hero2 { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(18,18,28,.92); }
