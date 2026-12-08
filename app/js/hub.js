@@ -31,8 +31,9 @@
     try { device = await invoke('device'); } catch { device = null; }
     const os = device?.os || (/Android/i.test(navigator.userAgent) ? 'android' : /Mac/i.test(navigator.platform) ? 'macos' : /Linux/i.test(navigator.platform) ? 'linux' : 'windows');
     if (os === 'android') {
-      // A TV has no touch screen and is driven by a remote
-      const tv = navigator.maxTouchPoints === 0 || matchMedia('(pointer: none)').matches;
+      // A TV has no touch screen and is driven by a remote (Android says so directly when it can)
+      let tv; try { tv = window.HubAndroid ? window.HubAndroid.isTelevision() : null; } catch { tv = null; }
+      if (tv == null) tv = navigator.maxTouchPoints === 0 || matchMedia('(pointer: none)').matches;
       detected = tv ? 'androidtv' : 'android';
     } else detected = os === 'macos' ? 'mac' : os;
     if (detected === 'androidtv') document.body.classList.add('tv');
@@ -133,8 +134,10 @@
   async function get(p, d) {
     if (!d) { if (p.web) open(p.web); return; }
     if (busy.has(p.id)) return;
-    // Android: the system downloads and installs the APK (and asks the user first)
-    if (platform() === 'android' || platform() === 'androidtv' || !T) { open(d.url); toast(`Downloading ${p.name}. Open it when it finishes to install.`); return; }
+    if (!T) { open(d.url); return; }
+    const android = !!window.HubAndroid;
+    // Hub on Android can only install an APK (a different device type's file goes to the browser)
+    if (android && d.kind !== 'apk') { open(d.url); return; }
     busy.add(p.id);
     const buttons = () => document.querySelectorAll(`[data-act="get"][data-id="${p.id}"], [data-act="file"][data-id="${p.id}"]`);
     buttons().forEach((b) => { b.disabled = true; b.dataset.label = b.textContent; b.innerHTML = 'Downloading<i class="bar" style="width:0"></i>'; });
@@ -145,8 +148,15 @@
     });
     try {
       const path = await invoke('download', { id: p.id, url: d.url, name: d.name });
-      toast(`${p.name} downloaded. Opening the installer.`);
-      try { await T.opener.openPath(path); } catch { await T.opener.revealItemInDir(path).catch(() => {}); toast(`${p.name} is in your Downloads folder.`); }
+      if (android) {
+        // Android asks the user to confirm the install
+        const r = window.HubAndroid.install(path);
+        if (r === 'permission') toast(`Allow Zenith Hub to install apps (Android just opened that setting), then press Get again.`);
+        else if (r !== 'ok') toast(`Couldn't open the installer for ${p.name}.`);
+      } else {
+        toast(`${p.name} downloaded. Opening the installer.`);
+        try { await T.opener.openPath(path); } catch { await T.opener.revealItemInDir(path).catch(() => {}); toast(`${p.name} is in your Downloads folder.`); }
+      }
     } catch (err) {
       toast(String(err?.message || err || 'The download failed.'));
     } finally {
