@@ -360,3 +360,4 @@ body.lowfx .hero2 { backdrop-filter: none; -webkit-backdrop-filter: none; backgr
 .ddopt { text-align: left; padding: 10px 12px; border-radius: 10px; white-space: nowrap; color: #d8d8e6; }
 .ddopt:hover, .ddopt:focus-visible { background: rgba(255,255,255,.07); color: #fff; outline: 0; }
 .ddopt.on { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 40%, transparent), color-mix(in srgb, var(--accent2) 35%, transparent)); color: #fff; }
+.sky canvas { image-rendering: auto; }
