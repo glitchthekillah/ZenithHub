@@ -229,7 +229,7 @@
         <div><b>${esc(p.category)}</b><span>Category</span></div>
         <div><b>${plats.length || (p.web ? 1 : 0)}</b><span>${plats.length === 1 ? 'Platform' : 'Platforms'}</span></div>
       </div>
-      <div class="aact">${action(p, true)}${d && p.web ? `<button class="btn wide quiet" data-act="web" data-id="${p.id}">Website</button>` : ''}</div>
+      <div class="aact">${action(p, true)}${onDevice(p) ? `<button class="btn wide quiet danger" data-act="uninstall" data-id="${p.id}">Uninstall</button>` : ''}${d && p.web ? `<button class="btn wide quiet" data-act="web" data-id="${p.id}">Website</button>` : ''}</div>
       ${p.shots?.length ? `<div class="shots">${p.shots.map((u, i) => `<button class="shot" data-act="shot" data-id="${p.id}" data-i="${i}"><img src="${esc(u)}" alt="${esc(p.name)} screenshot ${i + 1}" loading="lazy" draggable="false"></button>`).join('')}</div>` : ''}
       <section class="block"><h3>About this app</h3><p class="clamp" id="about">${esc(p.about)}</p>${p.about.length > 160 ? '<button class="link" data-act="expand" data-t="about">More</button>' : ''}
         <div class="tags">${plats.map((k) => `<span class="pchip${k === plat ? ' hot' : ''}">${PLATFORMS[k]}</span>`).join('')}${p.web ? '<span class="pchip">Web</span>' : ''}</div></section>
@@ -332,6 +332,31 @@
     }
   }
   const open = (url) => T ? T.opener.openUrl(url).catch(() => toast("Couldn't open the link.")) : window.open(url, '_blank');
+
+  // ---- Uninstall ----
+  function removeSheet(p) {
+    sheet(`<h2>Uninstall ${esc(p.name)}?</h2><p>${esc(p.name)} will be removed from this ${DEVICE_WORD[platform()]}. You can get it again from Hub any time.</p>
+      <div class="end"><button class="btn quiet" data-act="close">Cancel</button><button class="btn danger-solid" id="rm">Uninstall</button></div>`);
+    $('#rm').onclick = async () => {
+      closeSheet();
+      const f = FIND.find((x) => x.id === p.id) || { id: p.id };
+      try {
+        if (window.HubAndroid?.uninstall) { if (f.android) window.HubAndroid.uninstall(f.android); }
+        else {
+          const r = await invoke('uninstall', { hint: { id: f.id, names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } });
+          if (r.startsWith('portable:')) {
+            const exe = r.slice(9);
+            toast(`${p.name} is a portable app with no uninstaller. ${exe ? 'Close it, then delete its folder (opening it now).' : 'Close it and delete the folder you put it in.'}`);
+            if (exe) T.opener.revealItemInDir(exe).catch(() => {});
+            return;
+          }
+          toast(r === 'done' ? `${p.name} was uninstalled.` : `${p.name}'s uninstaller is open.`);
+        }
+      } catch (err) { return toast(String(err?.message || err || "Couldn't uninstall it.")); }
+      const again = () => scan().then(() => { delete lib[p.id]; saveLib(); if (acct.token) accCall('/hub/library', { method: 'POST', body: { id: p.id, remove: true } }).catch(() => {}); go(route, false); });
+      setTimeout(again, 8000); setTimeout(again, 25000);
+    };
+  }
 
   // ---- Request for my device ----
   function specs() {
@@ -451,6 +476,7 @@
       switch (act.dataset.act) {
         case 'scroll': { const s = act.parentElement.querySelector('.carousel'); const slide = s.querySelector('.slide'); s.scrollBy({ left: +act.dataset.dir * ((slide?.offsetWidth || s.clientWidth * .8) + 14), behavior: 'smooth' }); return; }
         case 'hero': return heroTo(+act.dataset.i);
+        case 'uninstall': return p && removeSheet(p);
         case 'home': return go('home');
         case 'back': return history.length > 1 ? history.back() : go('home');
         case 'cat': cat = act.dataset.cat; return home();

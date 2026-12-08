@@ -27,6 +27,10 @@ class MainActivity : TauriActivity() {
     fun isTelevision(): Boolean = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
       !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
 
+    // Ask Android to uninstall another app (Android shows its own confirm)
+    @android.webkit.JavascriptInterface
+    fun uninstall(pkg: String) { startActivity(android.content.Intent(android.content.Intent.ACTION_DELETE, android.net.Uri.parse("package:$pkg"))) }
+
     // The installed version of another app ("" when it isn't installed)
     @android.webkit.JavascriptInterface
     fun version(pkg: String): String = try { packageManager.getPackageInfo(pkg, 0).versionName ?: "?" } catch (e: Exception) { "" }
