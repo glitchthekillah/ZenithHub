@@ -117,13 +117,13 @@
   const FIND = [
     { id: 'zenith', names: ['Zenith', 'Zenithfin', 'zenith', 'zenithfin'], android: 'com.glitch.zenith' },
     { id: 'zenithclipper', names: ['ZenithClipper', 'zenithclipper'], dirs: ['%LOCALAPPDATA%\\ZenithClipper', '~/.local/share/ZenithClipper'], procs: ['ZenithClipper.Windows', 'ZenithClipper'] },
-    { id: 'zenithoverdrive', dirs: ['%LOCALAPPDATA%\\com.glitchthekillah.zenithoverdrive'], procs: ['ZenithOverdrive'] },
+    { id: 'zenithoverdrive', names: ['ZenithOverdrive'], dirs: ['%LOCALAPPDATA%\\com.glitchthekillah.zenithoverdrive'], procs: ['ZenithOverdrive'] },
     { id: 'catalogued', names: ['Zenith Tracker', 'ZenithTracker'], dirs: ['%APPDATA%\\ZenithTracker'], procs: ['ZenithTracker'] },
   ];
   let here = {};
   async function scan() {
     if (window.HubAndroid?.version) { for (const f of FIND) { if (!f.android) continue; try { const v = window.HubAndroid.version(f.android); if (v) here[f.id] = v === '?' ? '' : v; } catch {} } return; }
-    try { here = await invoke('installed', { hints: FIND.map(({ id, names = [], dirs = [], procs = [] }) => ({ id, names, dirs, procs })) }) || {}; } catch { here = {}; }
+    try { here = await invoke('installed', { hints: FIND.map(({ id, names = [], dirs = [], procs = [] }) => ({ id, path: lib[id]?.path || '', names, dirs, procs })) }) || {}; } catch { here = {}; }
   }
   const onDevice = (p) => p.id in here;
 
@@ -320,6 +320,7 @@
     try {
       const path = await invoke('download', { id: p.id, url: d.url, name: d.name });
       remember(p);
+      if (/\.exe$/i.test(path) && !/setup|install/i.test(path)) { lib[p.id].path = path; saveLib(); }
       if (android) {
         // Android asks the user to confirm the install
         const r = window.HubAndroid.install(path);
@@ -344,7 +345,7 @@
     const f = FIND.find((x) => x.id === p.id) || { id: p.id };
     try {
       if (window.HubAndroid?.launch) { if (!(f.android && window.HubAndroid.launch(f.android))) throw new Error('notfound'); }
-      else await invoke('launch', { hint: { id: f.id, names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } });
+      else await invoke('launch', { hint: { id: f.id, path: lib[p.id]?.path || '', names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } });
       toast(`Opening ${p.name}`);
     } catch { toast(`Hub couldn't find ${p.name}'s program to open. Open it from your Start menu or where you saved it.`); }
   }
@@ -359,7 +360,7 @@
       try {
         if (window.HubAndroid?.uninstall) { if (f.android) window.HubAndroid.uninstall(f.android); }
         else {
-          const r = await invoke('uninstall', { hint: { id: f.id, names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } });
+          const r = await invoke('uninstall', { hint: { id: f.id, path: lib[p.id]?.path || '', names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } });
           if (r.startsWith('portable:')) {
             const exe = r.slice(9);
             toast(`${p.name} is a portable app with no uninstaller. ${exe ? 'Close it, then delete its folder (opening it now).' : 'Close it and delete the folder you put it in.'}`);

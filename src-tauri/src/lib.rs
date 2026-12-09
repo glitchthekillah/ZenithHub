@@ -32,7 +32,7 @@ fn exists(p: &str) -> bool { std::path::Path::new(p).exists() }
 // Which Zenith apps are already on this computer: installed programs (Windows uninstall list, Linux packages,
 // Mac Applications), their data folders and running processes. Returns app id -> version ("" when unknown).
 #[derive(serde::Deserialize, Clone)]
-struct Hint { id: String, #[serde(default)] names: Vec<String>, #[serde(default)] dirs: Vec<String>, #[serde(default)] procs: Vec<String> }
+struct Hint { id: String, #[serde(default)] path: String, #[serde(default)] names: Vec<String>, #[serde(default)] dirs: Vec<String>, #[serde(default)] procs: Vec<String> }
 
 fn expand(p: &str) -> String {
     let mut out = p.to_string();
@@ -41,6 +41,15 @@ fn expand(p: &str) -> String {
     }
     if let Some(rest) = out.strip_prefix("~/") { if let Ok(h) = std::env::var("HOME") { out = format!("{h}/{rest}"); } }
     out
+}
+
+// A Start menu shortcut named after the app (installers and some portable apps make one)
+fn shortcut(names: &[String]) -> Option<String> {
+    let mut roots = vec![];
+    if let Ok(a) = std::env::var("APPDATA") { roots.push(format!(r"{a}\Microsoft\Windows\Start Menu\Programs")); }
+    if let Ok(p) = std::env::var("ProgramData") { roots.push(format!(r"{p}\Microsoft\Windows\Start Menu\Programs")); }
+    for r in roots { for n in names { let l = format!(r"{r}\{n}.lnk"); if exists(&l) { return Some(l); } } }
+    None
 }
 
 #[cfg(windows)]
@@ -142,6 +151,13 @@ fn launch(hint: Hint) -> Result<(), String> {
     for n in &hint.names { if exists(&format!("/Applications/{n}.app")) { std::process::Command::new("open").args(["-a", n]).spawn().map_err(|e| e.to_string())?; return Ok(()); } }
     #[cfg(target_os = "linux")]
     for n in &hint.names { if std::process::Command::new(n).spawn().is_ok() { return Ok(()); } }
+    #[cfg(windows)]
+    if let Some(l) = shortcut(&hint.names) {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("cmd").raw_arg(format!("/C start \"\" \"{l}\"")).creation_flags(0x0800_0000).spawn().map_err(|e| e.to_string())?;
+        return Ok(());
+    }
+    if !hint.path.is_empty() && exists(&hint.path) { std::process::Command::new(&hint.path).spawn().map_err(|e| e.to_string())?; return Ok(()); }
     // Portable apps: bring up a running copy's exe again
     let mut sys = sysinfo::System::new();
     sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
@@ -163,7 +179,9 @@ fn installed(hints: Vec<Hint>) -> std::collections::HashMap<String, String> {
     let mut found = std::collections::HashMap::new();
     for h in hints {
         if let Some((_, v)) = progs.iter().find(|(n, _)| h.names.iter().any(|w| n.eq_ignore_ascii_case(w))) { found.insert(h.id, v.clone()); continue; }
-        if h.dirs.iter().any(|d| exists(&expand(d))) || h.procs.iter().any(|p| running.contains(&p.to_lowercase())) { found.insert(h.id, String::new()); }
+        #[cfg(windows)]
+        if shortcut(&h.names).is_some() { found.insert(h.id, String::new()); continue; }
+        if (!h.path.is_empty() && exists(&h.path)) || h.dirs.iter().any(|d| exists(&expand(d))) || h.procs.iter().any(|p| running.contains(&p.to_lowercase())) { found.insert(h.id, String::new()); }
     }
     found
 }
