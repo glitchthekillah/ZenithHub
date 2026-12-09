@@ -204,7 +204,7 @@
   // ---- You ----
   function you() {
     view.innerHTML = `<h1 class="ptitle">You</h1>
-      <div class="acard">${avatarHtml(true)}<div class="meta"><b>${acct.token ? esc(who()) : 'Not signed in'}</b><span class="line">${acct.token ? esc(acct.email || '') : 'One Zenith account for every Zenith app'}</span></div>
+      <div class="acard">${avatarHtml(true)}<div class="meta"><b>${acct.token ? esc(who()) : 'Not signed in'}</b><span class="line">${acct.token ? 'Zenith account' : 'One Zenith account for every Zenith app'}</span></div>
         ${acct.token ? '<button class="btn small quiet" data-act="signout">Sign out</button>' : '<button class="btn small" data-act="signin">Sign in</button>'}</div>
       <div class="list menu">
         <button class="lrow" data-act="settings"><span class="meta"><b>Settings</b><span class="line">Device, download type, effects</span></span>${svg('arrow')}</button>
