@@ -1,9 +1,13 @@
 # Zenith Hub
 
-A store for every Zenith app, on Windows, Mac, Linux, Android and Android TV.
+One place to get every Zenith app, on Windows, Mac, Linux, Android and Android TV.
 
-- On start it checks the device and shows the apps (and download type) that fit it. Change either in Settings.
-- Apps that aren't out for this device are greyed out with **Request**, which sends the developer the app wanted and the device's basic specs.
-- The catalog lives in the Zenith Accounts worker (`accounts/src/hub.js` in the Zenith repo) and is built from the latest GitHub releases, so new apps and versions appear without updating Hub.
+- Shows the apps that work on your device, with screenshots, what's new and each app's update history.
+- Installs and updates apps for you, with no setup windows to click through.
+- Spots the Zenith apps you already have, so you can open, update or uninstall them from one place.
+- Sign in with your Zenith account (optional) and your library follows you to every device.
+- An app that isn't out for your device yet has a **Request** button, so the developer knows what to make next.
 
-Build: `npm install`, then `npx tauri build` (desktop) or `npx tauri android build --apk` (Android, Android TV).
+Download it from the [Releases](../../releases/latest) page.
+
+Build it yourself: `npm install`, then `npx tauri build` (desktop) or `npx tauri android build --apk` (Android and Android TV).

@@ -64,6 +64,8 @@
       try { catalog = JSON.parse(localStorage.getItem('hub-catalog') || 'null'); } catch {}
       if (catalog) toast("Couldn't reach the Zenith servers, showing the last list Hub saw.");
     }
+    // Hub is in the catalog for the website; it doesn't list itself
+    if (catalog?.products) catalog.products = catalog.products.filter((p) => p.id !== 'zenithhub');
   }
 
   // ---- Views ----
