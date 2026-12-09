@@ -311,11 +311,21 @@
     if (android && d.kind !== 'apk') { open(d.url); return; }
     busy.add(p.id);
     const buttons = () => document.querySelectorAll(`[data-act="get"][data-id="${p.id}"], [data-act="file"][data-id="${p.id}"]`);
-    buttons().forEach((b) => { b.disabled = true; b.dataset.label = b.textContent; b.innerHTML = 'Downloading<i class="bar" style="width:0"></i>'; });
+    // The button turns into the progress bar: a glowing fill that grows, a light sweep across it, and size and speed
+    const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
+    buttons().forEach((b) => { b.disabled = true; b.dataset.label = b.textContent; b.classList.add('dling'); b.style.setProperty('--p', '0%');
+      b.innerHTML = '<span class="fill"><i class="sweep"></i></span><span class="lbl"><b>Starting download</b><small></small></span>'; });
+    let t0 = performance.now(), g0 = 0, speed = 0;
     const off = await T.event.listen('dl', (e) => {
       if (e.payload.id !== p.id || !e.payload.total) return;
-      const pct = Math.round(e.payload.got / e.payload.total * 100);
-      buttons().forEach((b) => { b.firstChild.textContent = `Downloading ${pct}%`; const bar = b.querySelector('.bar'); if (bar) bar.style.width = pct + '%'; });
+      const { got, total } = e.payload, pct = Math.min(100, Math.round(got / total * 100)), now = performance.now();
+      if (now - t0 > 500) { speed = speed ? speed * .6 + (got - g0) / ((now - t0) / 1000) * .4 : (got - g0) / ((now - t0) / 1000); t0 = now; g0 = got; }
+      buttons().forEach((b) => {
+        b.style.setProperty('--p', pct + '%');
+        const l = b.querySelector('.lbl'); if (!l) return;
+        l.firstChild.textContent = pct >= 100 ? 'Finishing up' : `Downloading ${pct}%`;
+        l.lastChild.textContent = `${mb(got)} of ${mb(total)} MB${speed ? ` · ${mb(speed)} MB/s` : ''}`;
+      });
     });
     try {
       const path = await invoke('download', { id: p.id, url: d.url, name: d.name });
@@ -335,7 +345,7 @@
     } finally {
       off(); busy.delete(p.id);
       for (const ms of [15000, 60000]) setTimeout(() => scan().then(() => { if (!busy.size) go(route, false); }), ms);
-      buttons().forEach((b) => { b.disabled = false; b.textContent = b.dataset.label || 'Get'; });
+      buttons().forEach((b) => { b.disabled = false; b.classList.remove('dling'); b.textContent = b.dataset.label || 'Get'; });
     }
   }
   const open = (url) => T ? T.opener.openUrl(url).catch(() => toast("Couldn't open the link.")) : window.open(url, '_blank');
