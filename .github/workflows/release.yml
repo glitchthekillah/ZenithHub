@@ -51,3 +51,20 @@ jobs:
           releaseDraft: false
           releaseBody: 'Zenith Hub: every Zenith app for your device.'
           args: ${{ matrix.args }}
+  # The Android APK is built and signed on the PC (build-android.ps1); it rides along on the release-files branch
+  apk:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Attach the APK
+        shell: bash
+        run: |
+          if git fetch -q origin release-files --depth=1 && git checkout -q FETCH_HEAD -- "$TAG" 2>/dev/null; then
+            gh release upload "$TAG" "$TAG"/* --clobber
+          else
+            echo "No APK for $TAG on release-files"
+          fi
