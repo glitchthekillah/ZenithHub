@@ -42,6 +42,11 @@ jobs:
         if: matrix.os == 'ubuntu-22.04'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - run: npm ci
+      - name: Notes
+        id: notes
+        shell: bash
+        run: |
+          f="release-notes/$TAG.md"; { echo 'body<<ZENITH_NOTES'; if [ -f "$f" ]; then cat "$f"; else echo 'Zenith Hub: every Zenith app for your device.'; fi; echo 'ZENITH_NOTES'; } >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
@@ -49,7 +54,7 @@ jobs:
           tagName: ${{ env.TAG }}
           releaseName: ${{ env.TAG }}
           releaseDraft: false
-          releaseBody: 'Zenith Hub: every Zenith app for your device.'
+          releaseBody: ${{ steps.notes.outputs.body }}
           args: ${{ matrix.args }}
   # The Android APK is built and signed on the PC (build-android.ps1); it rides along on the release-files branch
   apk:

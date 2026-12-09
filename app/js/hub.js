@@ -618,6 +618,7 @@
   // ---- Start ----
   (async () => {
     applyFx();
+    try { window.__HUB_VERSION = await T?.app?.getVersion(); } catch {}
     await detect();
     avatar();
     await Promise.all([load(), syncLibrary(), scan()]);
