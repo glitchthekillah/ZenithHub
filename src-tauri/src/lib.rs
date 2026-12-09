@@ -52,6 +52,16 @@ fn shortcut(names: &[String]) -> Option<String> {
     None
 }
 
+// The version written into a program (or the program a shortcut points to), e.g. "1.0.21"
+#[cfg(windows)]
+fn exe_version(path: &str) -> String {
+    use std::os::windows::process::CommandExt;
+    let p = path.replace('\'', "''");
+    let script = format!("$p='{p}'; if ($p -like '*.lnk') {{ $p = (New-Object -ComObject WScript.Shell).CreateShortcut($p).TargetPath }}; if ($p -and (Test-Path $p)) {{ $v = (Get-Item $p).VersionInfo; if ($v.ProductVersion) {{ $v.ProductVersion }} else {{ $v.FileVersion }} }}");
+    std::process::Command::new("powershell").args(["-NoProfile", "-NonInteractive", "-Command", &script]).creation_flags(0x0800_0000).output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().split(['+', ' ']).next().unwrap_or("").to_string()).unwrap_or_default()
+}
+
 #[cfg(windows)]
 fn programs() -> Vec<(String, String)> {
     use winreg::{enums::*, RegKey};
@@ -180,7 +190,9 @@ fn installed(hints: Vec<Hint>) -> std::collections::HashMap<String, String> {
     for h in hints {
         if let Some((_, v)) = progs.iter().find(|(n, _)| h.names.iter().any(|w| n.eq_ignore_ascii_case(w))) { found.insert(h.id, v.clone()); continue; }
         #[cfg(windows)]
-        if shortcut(&h.names).is_some() { found.insert(h.id, String::new()); continue; }
+        if let Some(l) = shortcut(&h.names) { found.insert(h.id, exe_version(&l)); continue; }
+        #[cfg(windows)]
+        if !h.path.is_empty() && exists(&h.path) { found.insert(h.id, exe_version(&h.path)); continue; }
         if (!h.path.is_empty() && exists(&h.path)) || h.dirs.iter().any(|d| exists(&expand(d))) || h.procs.iter().any(|p| running.contains(&p.to_lowercase())) { found.insert(h.id, String::new()); }
     }
     found
