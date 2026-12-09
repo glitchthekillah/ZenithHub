@@ -180,6 +180,38 @@ fn launch(hint: Hint) -> Result<(), String> {
     Err("notfound".into())
 }
 
+// Install what Hub downloaded without any setup windows: closes the app if it's running (updates), then runs the
+// installer silently (Inno Setup, NSIS or MSI) and waits for it. "portable" means there's nothing to install.
+#[tauri::command]
+async fn install(path: String, hint: Hint) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let low = path.to_lowercase();
+        let mut sys = sysinfo::System::new();
+        sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+        let mut cmd = if low.ends_with(".msi") {
+            let mut c = std::process::Command::new("msiexec"); c.args(["/i", &path, "/qn", "/norestart"]); c
+        } else if low.ends_with(".exe") {
+            let head = std::fs::read(&path).map(|b| b[..b.len().min(4 << 20)].to_vec()).unwrap_or_default();
+            let has = |s: &str| head.windows(s.len()).any(|w| w == s.as_bytes());
+            let mut c = std::process::Command::new(&path);
+            if has("Inno Setup") { c.args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/SP-"]); }
+            else if has("Nullsoft") { c.arg("/S"); }
+            else { return Ok("portable".to_string()); }
+            c
+        } else if low.ends_with(".deb") {
+            let mut c = std::process::Command::new("pkexec"); c.args(["apt-get", "install", "-y", &path]); c
+        } else { return Ok("portable".to_string()); };
+        // Updates can't replace a running app: close it first
+        for p in sys.processes().values() {
+            let n = p.name().to_string_lossy().to_lowercase();
+            if hint.procs.iter().chain(hint.names.iter()).any(|w| n.trim_end_matches(".exe") == w.to_lowercase()) { p.kill(); }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(800));
+        let st = cmd.status().map_err(|e| e.to_string())?;
+        if st.success() { Ok("installed".to_string()) } else { Err(format!("The installer stopped (code {}).", st.code().unwrap_or(-1))) }
+    }).await.map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 fn installed(hints: Vec<Hint>) -> std::collections::HashMap<String, String> {
     let progs = programs();
@@ -264,7 +296,7 @@ async fn download(app: tauri::AppHandle, id: String, url: String, name: String) 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![device, download, installed, uninstall, launch])
+        .invoke_handler(tauri::generate_handler![device, download, installed, uninstall, launch, install])
         .run(tauri::generate_context!())
         .expect("error while running Zenith Hub");
 }
