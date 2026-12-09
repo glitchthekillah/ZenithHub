@@ -117,6 +117,43 @@ fn uninstall(hint: Hint) -> Result<String, String> {
     Ok("portable:".into())
 }
 
+// Open an installed Zenith app: the exe its installer registered (Windows), a running copy, the package (Linux) or the app (Mac)
+#[tauri::command]
+fn launch(hint: Hint) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use winreg::{enums::*, RegKey};
+        for (root, path) in [(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"), (HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall")] {
+            let Ok(key) = RegKey::predef(root).open_subkey(path) else { continue };
+            for sub in key.enum_keys().flatten() {
+                let Ok(k) = key.open_subkey(&sub) else { continue };
+                let name: String = k.get_value("DisplayName").unwrap_or_default();
+                if !hint.names.iter().any(|w| name.eq_ignore_ascii_case(w)) { continue; }
+                let icon: String = k.get_value("DisplayIcon").unwrap_or_default();
+                let exe = icon.split(',').next().unwrap_or("").trim().trim_matches('"').to_string();
+                if exe.to_lowercase().ends_with(".exe") && exists(&exe) {
+                    std::process::Command::new(&exe).spawn().map_err(|e| e.to_string())?;
+                    return Ok(());
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    for n in &hint.names { if exists(&format!("/Applications/{n}.app")) { std::process::Command::new("open").args(["-a", n]).spawn().map_err(|e| e.to_string())?; return Ok(()); } }
+    #[cfg(target_os = "linux")]
+    for n in &hint.names { if std::process::Command::new(n).spawn().is_ok() { return Ok(()); } }
+    // Portable apps: bring up a running copy's exe again
+    let mut sys = sysinfo::System::new();
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    for p in sys.processes().values() {
+        let n = p.name().to_string_lossy().to_lowercase();
+        if hint.procs.iter().any(|w| n.trim_end_matches(".exe") == w.to_lowercase()) {
+            if let Some(exe) = p.exe() { std::process::Command::new(exe).spawn().map_err(|e| e.to_string())?; return Ok(()); }
+        }
+    }
+    Err("notfound".into())
+}
+
 #[tauri::command]
 fn installed(hints: Vec<Hint>) -> std::collections::HashMap<String, String> {
     let progs = programs();
@@ -197,7 +234,7 @@ async fn download(app: tauri::AppHandle, id: String, url: String, name: String) 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![device, download, installed, uninstall])
+        .invoke_handler(tauri::generate_handler![device, download, installed, uninstall, launch])
         .run(tauri::generate_context!())
         .expect("error while running Zenith Hub");
 }
