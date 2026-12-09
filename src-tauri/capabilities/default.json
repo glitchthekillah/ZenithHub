@@ -26,6 +26,9 @@
         },
         {
           "path": "$APPCACHE/**"
+        },
+        {
+          "path": "$APPLOCALDATA/**"
         }
       ]
     },
@@ -34,6 +37,12 @@
       "allow": [
         {
           "path": "$DOWNLOAD/**"
+        },
+        {
+          "path": "$APPCACHE/**"
+        },
+        {
+          "path": "$APPLOCALDATA/**"
         }
       ]
     },

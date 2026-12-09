@@ -208,7 +208,7 @@ async fn install(path: String, hint: Hint) -> Result<String, String> {
         }
         std::thread::sleep(std::time::Duration::from_millis(800));
         let st = cmd.status().map_err(|e| e.to_string())?;
-        if st.success() { Ok("installed".to_string()) } else { Err(format!("The installer stopped (code {}).", st.code().unwrap_or(-1))) }
+        if st.success() { let _ = std::fs::remove_file(&path); Ok("installed".to_string()) } else { Err(format!("The installer stopped (code {}).", st.code().unwrap_or(-1))) }
     }).await.map_err(|e| e.to_string())?
 }
 
@@ -262,7 +262,16 @@ async fn download(app: tauri::AppHandle, id: String, url: String, name: String) 
     if !url.starts_with("https://") { return Err("Only https downloads.".into()); }
     let safe: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || "._- ".contains(*c)).collect();
     if safe.is_empty() || safe.starts_with('.') { return Err("Bad file name.".into()); }
-    let dir = if cfg!(target_os = "android") { app.path().app_cache_dir() } else { app.path().download_dir() }.map_err(|e| e.to_string())?;
+    // Nothing lands in Downloads: installers go to Hub's own cache (deleted once installed), portable apps and
+    // AppImages to Hub's apps folder, one folder per app, replacing the older copy on update
+    let low = safe.to_lowercase();
+    let keep = !cfg!(target_os = "android") && !(low.contains("setup") || low.ends_with(".msi") || low.ends_with(".deb") || low.ends_with(".dmg") || low.ends_with(".apk") || low.ends_with(".rpm"));
+    let dir = if keep {
+        let id_safe: String = id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+        let d = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("apps").join(&id_safe);
+        if let Ok(mut rd) = tokio::fs::read_dir(&d).await { while let Ok(Some(e)) = rd.next_entry().await { let _ = tokio::fs::remove_file(e.path()).await; } }
+        d
+    } else { app.path().app_cache_dir().map_err(|e| e.to_string())?.join("downloads") };
     tokio::fs::create_dir_all(&dir).await.map_err(|e| e.to_string())?;
     let path = dir.join(&safe);
     let part = dir.join(format!("{safe}.part"));
@@ -296,6 +305,13 @@ async fn download(app: tauri::AppHandle, id: String, url: String, name: String) 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        // Clear installers left behind by an install that didn't finish
+        .setup(|app| {
+            if let Ok(d) = app.path().app_cache_dir() {
+                if let Ok(rd) = std::fs::read_dir(d.join("downloads")) { for e in rd.flatten() { let _ = std::fs::remove_file(e.path()); } }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![device, download, installed, uninstall, launch, install])
         .run(tauri::generate_context!())
         .expect("error while running Zenith Hub");
