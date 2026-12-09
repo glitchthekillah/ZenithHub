@@ -1,6 +1,6 @@
 {
   "name": "zenith-hub",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Zenith Hub: get every Zenith app for your device.",
   "scripts": { "tauri": "tauri", "dev": "tauri dev", "build": "tauri build" },
