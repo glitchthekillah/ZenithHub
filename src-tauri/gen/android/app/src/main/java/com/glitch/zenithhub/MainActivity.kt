@@ -27,6 +27,10 @@ class MainActivity : TauriActivity() {
     fun isTelevision(): Boolean = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
       !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
 
+    // Open another app; false when it isn't installed
+    @android.webkit.JavascriptInterface
+    fun launch(pkg: String): Boolean { val i = packageManager.getLaunchIntentForPackage(pkg) ?: packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: return false; startActivity(i); return true }
+
     // Ask Android to uninstall another app (Android shows its own confirm)
     @android.webkit.JavascriptInterface
     fun uninstall(pkg: String) { startActivity(android.content.Intent(android.content.Intent.ACTION_DELETE, android.net.Uri.parse("package:$pkg"))) }

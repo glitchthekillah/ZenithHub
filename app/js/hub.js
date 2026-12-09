@@ -142,7 +142,7 @@
     if (p.comingSoon) return big ? `<button class="${cls}" disabled>In development</button>` : '';
     if (!available(p)) return `<button class="${cls} quiet" data-act="request" data-id="${p.id}">${big ? `Request for my ${DEVICE_WORD[platform()]}` : 'Request'}</button>`;
     const d = pick(p);
-    if (d && onDevice(p) && !hasUpdate(p)) return big ? `<button class="${cls}" data-act="get" data-id="${p.id}">Install again</button>` : '<span class="pchip ok">Installed</span>';
+    if (d && onDevice(p) && !hasUpdate(p)) return big ? `<button class="${cls}" data-act="launch" data-id="${p.id}">Open</button>` : '<span class="pchip ok">Installed</span>';
     return `<button class="${cls}" data-act="get" data-id="${p.id}">${!d ? 'Open' : hasUpdate(p) ? 'Update' : lib[p.id] ? (big ? 'Install again' : 'Get') : (big ? 'Install' : 'Get')}</button>`;
   };
   const platChip = (p) => pick(p) ? `<span class="pchip">${PLATFORMS[platform()]}</span>` : p.web && !p.comingSoon ? '<span class="pchip">Web</span>' : '';
@@ -292,6 +292,12 @@
   document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('carousel')) edges(e.target); }, true);
   addEventListener('resize', () => document.querySelectorAll('.carousel').forEach(edges));
   new MutationObserver(() => document.querySelectorAll('.carousel').forEach(edges)).observe(document.getElementById('view'), { childList: true });
+  let rescanning = false;
+  addEventListener('focus', async () => {
+    if (rescanning || !catalog) return; rescanning = true;
+    const before = JSON.stringify(here); await scan(); rescanning = false;
+    if (JSON.stringify(here) !== before && !busy.size && $('#sheet').hidden) go(route, false);
+  });
   addEventListener('popstate', (e) => go(e.state?.r || 'home', false));
 
   // ---- Getting an app ----
@@ -327,11 +333,21 @@
       toast(String(err?.message || err || 'The download failed.'));
     } finally {
       off(); busy.delete(p.id);
-      setTimeout(() => scan().then(() => { if (!busy.size) go(route, false); }), 15000);
+      for (const ms of [15000, 60000]) setTimeout(() => scan().then(() => { if (!busy.size) go(route, false); }), ms);
       buttons().forEach((b) => { b.disabled = false; b.textContent = b.dataset.label || 'Get'; });
     }
   }
   const open = (url) => T ? T.opener.openUrl(url).catch(() => toast("Couldn't open the link.")) : window.open(url, '_blank');
+
+  // ---- Open an installed app ----
+  async function openApp(p) {
+    const f = FIND.find((x) => x.id === p.id) || { id: p.id };
+    try {
+      if (window.HubAndroid?.launch) { if (!(f.android && window.HubAndroid.launch(f.android))) throw new Error('notfound'); }
+      else await invoke('launch', { hint: { id: f.id, names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } });
+      toast(`Opening ${p.name}`);
+    } catch { toast(`Hub couldn't find ${p.name}'s program to open. Open it from your Start menu or where you saved it.`); }
+  }
 
   // ---- Uninstall ----
   function removeSheet(p) {
@@ -498,6 +514,7 @@
         case 'scroll': { const s = act.parentElement.querySelector('.carousel'); const slide = s.querySelector('.slide'); s.scrollBy({ left: +act.dataset.dir * ((slide?.offsetWidth || s.clientWidth * .8) + 14), behavior: 'smooth' }); return; }
         case 'hero': return heroTo(+act.dataset.i);
         case 'uninstall': return p && removeSheet(p);
+        case 'launch': return p && openApp(p);
         case 'home': return go('home');
         case 'back': return history.length > 1 ? history.back() : go('home');
         case 'cat': cat = act.dataset.cat; return home();
