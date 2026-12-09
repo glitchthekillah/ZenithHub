@@ -396,3 +396,9 @@ body { overflow-x: hidden; }
 .btn.dling .fill { width: 100%; clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0); transition: clip-path .35s cubic-bezier(.2, .8, .2, 1); border-radius: 0; }
 .btn.dling .fill::after { right: auto; left: calc(var(--p, 0%) - 46px); width: 46px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.28)); box-shadow: none; opacity: 1; transition: left .35s cubic-bezier(.2, .8, .2, 1); }
 .btn.dling.installing .fill::after { display: none; }
+
+/* Release notes */
+.notes { color: #cfcfe0; line-height: 1.55; }
+.notes p { margin: 0 0 8px; } .notes ul { margin: 0; padding-left: 20px; } .notes li { margin: 4px 0; }
+.notes b { color: #fff; font-weight: 650; } .notes code { font-family: Consolas, monospace; font-size: .92em; padding: 1px 6px; border-radius: 6px; background: var(--panel2); }
+.rel .notes { padding: 0 2px 16px; }
