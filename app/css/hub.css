@@ -369,3 +369,17 @@ body { overflow-x: hidden; }
 /* Uninstall is red, so it never looks like the install button */
 .btn.danger { background: color-mix(in srgb, #e5484d 22%, var(--panel2)); color: #ffb3b6; border: 1px solid color-mix(in srgb, #e5484d 45%, transparent); }
 .btn.danger:hover { background: #e5484d; color: #fff; }
+
+/* Download progress: the button itself fills up */
+.btn.dling { position: relative; overflow: hidden; isolation: isolate; color: #fff !important; opacity: 1 !important; cursor: progress;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel2)) !important; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.btn.dling .fill { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); z-index: -1; overflow: hidden; border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent2)); box-shadow: 0 0 22px -2px color-mix(in srgb, var(--accent2) 70%, transparent);
+  transition: width .35s cubic-bezier(.2, .8, .2, 1); }
+.btn.dling .fill::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 3px; background: #fff; opacity: .85; box-shadow: 0 0 12px 2px #fff; }
+.btn.dling .sweep { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.35) 50%, transparent 80%); transform: translateX(-100%); animation: sweep 1.6s ease-in-out infinite; }
+@keyframes sweep { to { transform: translateX(100%); } }
+.btn.dling .lbl { display: flex; flex-direction: column; align-items: center; line-height: 1.15; text-shadow: 0 1px 6px rgba(0,0,0,.35); }
+.btn.dling .lbl b { font-weight: 700; } .btn.dling .lbl small { font-size: 12px; opacity: .85; font-weight: 500; font-variant-numeric: tabular-nums; }
+.btn.small.dling .lbl small { display: none; }
+@media (prefers-reduced-motion: reduce) { .btn.dling .sweep { animation: none; } }
