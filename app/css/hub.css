@@ -383,3 +383,9 @@ body { overflow-x: hidden; }
 .btn.dling .lbl b { font-weight: 700; } .btn.dling .lbl small { font-size: 12px; opacity: .85; font-weight: 500; font-variant-numeric: tabular-nums; }
 .btn.small.dling .lbl small { display: none; }
 @media (prefers-reduced-motion: reduce) { .btn.dling .sweep { animation: none; } }
+
+/* Installing: full bar with a slow breathing glow and the sweep, since the installer gives no percentage */
+.btn.dling.installing .fill { animation: breathe 1.4s ease-in-out infinite; }
+.btn.dling.installing .fill::after { display: none; }
+@keyframes breathe { 50% { filter: brightness(1.25) saturate(1.15); } }
+@media (prefers-reduced-motion: reduce) { .btn.dling.installing .fill { animation: none; } }

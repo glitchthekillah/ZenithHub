@@ -337,15 +337,23 @@
         if (r === 'permission') toast(`Allow Zenith Hub to install apps (Android just opened that setting), then press Get again.`);
         else if (r !== 'ok') toast(`Couldn't open the installer for ${p.name}.`);
       } else {
-        toast(`${p.name} downloaded. Opening the installer.`);
-        try { await T.opener.openPath(path); } catch { await T.opener.revealItemInDir(path).catch(() => {}); toast(`${p.name} is in your Downloads folder.`); }
+        // Install quietly: no setup windows, the button shows it working, then it's ready to open
+        const f = FIND.find((x) => x.id === p.id) || { id: p.id };
+        buttons().forEach((b) => { b.classList.add('installing'); b.style.setProperty('--p', '100%'); const l = b.querySelector('.lbl'); if (l) { l.firstChild.textContent = `Installing ${p.name}`; l.lastChild.textContent = 'This takes a few seconds'; } });
+        let how = '';
+        try { how = await invoke('install', { path, hint: { id: f.id, path: '', names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } }); }
+        catch (e) { toast(`${String(e?.message || e)} Opening the installer instead.`); await T.opener.openPath(path).catch(() => T.opener.revealItemInDir(path).catch(() => {})); }
+        if (how === 'installed') toast(`${p.name} is installed.`);
+        if (how === 'portable') toast(`${p.name} is ready. It runs without installing, so Open starts it from where Hub saved it.`);
+        await scan();
       }
     } catch (err) {
       toast(String(err?.message || err || 'The download failed.'));
     } finally {
       off(); busy.delete(p.id);
+      if (!busy.size) go(route, false);
       for (const ms of [15000, 60000]) setTimeout(() => scan().then(() => { if (!busy.size) go(route, false); }), ms);
-      buttons().forEach((b) => { b.disabled = false; b.classList.remove('dling'); b.textContent = b.dataset.label || 'Get'; });
+      buttons().forEach((b) => { b.disabled = false; b.classList.remove('dling', 'installing'); b.textContent = b.dataset.label || 'Get'; });
     }
   }
   const open = (url) => T ? T.opener.openUrl(url).catch(() => toast("Couldn't open the link.")) : window.open(url, '_blank');
