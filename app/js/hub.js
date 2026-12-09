@@ -129,6 +129,19 @@
   }
   const onDevice = (p) => p.id in here;
 
+  // Release notes are written in Markdown: headings dropped, **bold** kept, "- " lines become a list
+  const md = (s) => {
+    const lines = String(s || '').replace(/\r/g, '').split('\n').filter((l) => !/^#{1,6}\s/.test(l));
+    let out = '', list = false;
+    for (const raw of lines) {
+      const l = raw.trim(), item = /^[-*]\s+/.test(l);
+      if (item && !list) { out += '<ul>'; list = true; }
+      if (!item && list) { out += '</ul>'; list = false; }
+      const html = esc(l.replace(/^[-*]\s+/, '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+      if (item) out += `<li>${html}</li>`; else if (l) out += `<p>${html}</p>`;
+    }
+    return out + (list ? '</ul>' : '');
+  };
   // ---- Shared bits ----
   const ICONS = {
     home: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
@@ -221,7 +234,7 @@
     const mine = (p.downloads || []).filter((x) => x.platform === plat);
     const plats = Object.keys(PLATFORMS).filter((k) => (p.downloads || []).some((x) => x.platform === k));
     const hist = (p.history || []).filter((h) => h.notes);
-    const clean = (s) => esc(String(s || '').replace(/^#.*\n+/, ''));
+    const clean = md;
     view.innerHTML = `<div class="apage" style="${tint(p)}"><div class="glow"></div>
       <button class="round" data-act="back" aria-label="Back">${svg('back')}</button>
       <div class="ahead">${ball(p)}<div><h1>${esc(p.name)}</h1><div class="by">glitch</div>${p.comingSoon ? '<div class="by">In development</div>' : ''}</div></div>
@@ -235,11 +248,14 @@
       ${p.shots?.length ? `<div class="shots">${p.shots.map((u, i) => `<button class="shot" data-act="shot" data-id="${p.id}" data-i="${i}"><img src="${esc(u)}" alt="${esc(p.name)} screenshot ${i + 1}" loading="lazy" draggable="false"></button>`).join('')}</div>` : ''}
       <section class="block"><h3>About this app</h3><p class="clamp" id="about">${esc(p.about)}</p>${p.about.length > 160 ? '<button class="link" data-act="expand" data-t="about">More</button>' : ''}
         <div class="tags">${plats.map((k) => `<span class="pchip${k === plat ? ' hot' : ''}">${PLATFORMS[k]}</span>`).join('')}${p.web ? '<span class="pchip">Web</span>' : ''}</div></section>
-      ${p.notes ? `<section class="block"><h3>What's new</h3><div class="meta2">${p.version ? 'v' + esc(p.version) : ''}${p.released ? ' · ' + ago(p.released) : ''}</div><p class="pre clamp" id="news">${clean(p.notes)}</p><button class="link" data-act="expand" data-t="news">More</button></section>` : ''}
-      ${hist.length > 1 ? `<section class="block"><h3>Update history</h3>${hist.map((h) => `<details class="rel"><summary><b>v${esc(h.version)}</b><span>${ago(h.date)}</span>${svg('down')}</summary><p class="pre">${clean(h.notes)}</p></details>`).join('')}</section>` : ''}
+      ${p.notes ? `<section class="block"><h3>What's new</h3><div class="meta2">${p.version ? 'v' + esc(p.version) : ''}${p.released ? ' · ' + ago(p.released) : ''}</div><div class="notes clamp" id="news">${clean(p.notes)}</div><button class="link" data-act="expand" data-t="news">More</button></section>` : ''}
+      ${hist.length > 1 ? `<section class="block"><h3>Update history</h3>${hist.map((h) => `<details class="rel"><summary><b>v${esc(h.version)}</b><span>${ago(h.date)}</span>${svg('down')}</summary><div class="notes">${clean(h.notes)}</div></details>`).join('')}</section>` : ''}
       ${mine.length > 1 ? `<section class="block"><h3>Other downloads for ${PLATFORMS[plat]}</h3>${mine.map((x) => `<div class="file"><span class="what">${esc(KINDS[x.kind]?.[0] || x.kind)}${x.label ? ' · ' + esc(x.label) : ''}<small>${esc(x.name)}${x.size ? ' · ' + esc(x.size) : ''}</small></span><button class="btn small quiet" data-act="file" data-id="${p.id}" data-i="${(p.downloads || []).indexOf(x)}">Download</button></div>`).join('')}</section>` : ''}
     </div>`;
   }
+
+  // "More" only shows when the text really is cut off
+  function trimMore() { document.querySelectorAll('[data-act="expand"]').forEach((b) => { const el = document.getElementById(b.dataset.t); if (el && !el.classList.contains('open') && el.scrollHeight <= el.clientHeight + 2) b.remove(); }); }
 
   // ---- Sign-in screen (first open, or from You / Library) ----
   function gate(first) {
@@ -269,6 +285,7 @@
     route = r;
     if (push) history.pushState({ r }, '');
     ({ home, search, lib: library, you }[r] || (() => detail(r.slice(4))))();
+    requestAnimationFrame(trimMore);
     document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (TABS.includes(r) ? r : 'home')));
     document.body.classList.toggle('inapp', !TABS.includes(r));
     view.scrollTop = 0; window.scrollTo(0, 0);
