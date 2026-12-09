@@ -257,7 +257,9 @@
     };
   }
   function closeGate() { $('#gate').hidden = true; $('#gate').innerHTML = ''; const first = !settings.gateSeen; settings.gateSeen = true; save(); avatar(); if (first && !settings.firstRunDone) firstRun(); }
-  const avatarHtml = (big) => `<span class="avatar${big ? ' big' : ''}">${acct.token ? esc(who().slice(0, 1).toUpperCase()) : svg('you')}</span>`;
+  // Your profile picture (the one on your Catalogued profile), over your initial until it loads
+  const avatarHtml = (big) => `<span class="avatar${big ? ' big' : ''}">${acct.token ? esc(who().slice(0, 1).toUpperCase()) + (acct.name ? `<img src="https://catalogued.glitchthekillah.com/api/avatar/${encodeURIComponent(acct.name)}" alt="">` : '') : svg('you')}</span>`;
+  document.addEventListener('error', (e) => { if (e.target?.matches?.('.avatar img')) e.target.remove(); }, true);
   function avatar() { $('#me').innerHTML = avatarHtml(); $('#me').setAttribute('aria-label', acct.token ? 'You: ' + who() : 'Sign in'); }
 
   // ---- Tabs and pages ----
