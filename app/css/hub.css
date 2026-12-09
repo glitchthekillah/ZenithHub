@@ -389,3 +389,5 @@ body { overflow-x: hidden; }
 .btn.dling.installing .fill::after { display: none; }
 @keyframes breathe { 50% { filter: brightness(1.25) saturate(1.15); } }
 @media (prefers-reduced-motion: reduce) { .btn.dling.installing .fill { animation: none; } }
+.avatar { position: relative; overflow: hidden; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
