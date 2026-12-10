@@ -1,0 +1,24 @@
+# Zenith Hub features
+
+What Hub does today. Keep this up to date with every change that adds, changes or removes a feature.
+
+Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Catalog comes from Zenith Accounts (built from each app's latest GitHub release).
+
+## Store
+- Store layout: featured hero (one app at a time, screenshot fading in, dots, auto-rotate, swipe), category chips, app rows, bottom tabs (Home, Search, Library, You).
+- Apps picked for your device; apps you can't get yet are slim rows; In development section; web apps tagged Web; Hub doesn't list itself.
+- App pages: screenshots, real logos, release notes (bold and bullet lists, More only when there's more), release history, file sizes.
+- Device requests: ask for an app on a device it doesn't support yet.
+
+## Installing
+- Install, update and uninstall silently (no setup windows; closes the app for updates); download button fills with size and speed.
+- Spots Zenith apps already on this device (installed programs, app folders, Start menu shortcuts, running apps; Android package check), reads installed versions, shows Installed / Update / Open / Install again / Uninstall.
+- Android and TV install straight from Hub; TV launcher banner.
+- Keeps Downloads clean: installers removed after installing, portable apps get their own folder.
+
+## Account and look
+- Sign in with your Zenith account or skip; library of your apps follows your account; profile picture; email not shown on You.
+- Liquid sky background, glass boxes, own title bar and dropdowns, slim scrollbar, fps guard with an Effects setting.
+
+## Not built yet (ideas)
+- (add ideas here)
