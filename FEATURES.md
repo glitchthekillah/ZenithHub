@@ -15,6 +15,7 @@ Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Ca
 - Spots Zenith apps already on this device (installed programs, app folders, Start menu shortcuts, running apps; Android package check), reads installed versions, shows Installed / Update / Open / Install again / Uninstall.
 - Android and TV install straight from Hub; TV launcher banner.
 - Keeps Downloads clean: installers removed after installing, portable apps get their own folder.
+- Open button for apps you have, rechecks what is installed when you come back; Uninstall runs the app's own uninstaller (Android asks the system).
 
 ## Account and look
 - Sign in with your Zenith account or skip; library of your apps follows your account; profile picture; email not shown on You.
