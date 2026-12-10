@@ -65,8 +65,13 @@
       if (catalog) toast("Couldn't reach the Zenith servers, showing the last list Hub saw.");
     }
     // Hub is in the catalog for the website; it doesn't list itself
-    if (catalog?.products) catalog.products = catalog.products.filter((p) => p.id !== 'zenithhub');
+    if (catalog?.products) { selfP = catalog.products.find((p) => p.id === 'zenithhub') || null; catalog.products = catalog.products.filter((p) => p.id !== 'zenithhub'); }
   }
+
+  let selfP = null;
+  // Hub's own update: a bar on Home when a newer Hub is out; Update downloads and installs it like any app
+  const selfUpdate = () => (selfP && window.__HUB_VERSION && newer(selfP.version, window.__HUB_VERSION) && available(selfP) ? selfP : null);
+  const selfBar = () => { const u = selfUpdate(); return u ? `<div class="selfup" style="${tint(u)}">${ball(u)}<div><b>Zenith Hub ${esc(u.version)} is out</b><small>You have ${esc(window.__HUB_VERSION)}</small></div><button class="btn" data-act="get" data-id="zenithhub">Update</button></div>` : ''; };
 
   // ---- Views ----
   const view = $('#view');
@@ -120,7 +125,7 @@
     { id: 'zenith', names: ['Zenith', 'Zenithfin', 'zenith', 'zenithfin'], android: 'com.glitch.zenith' },
     { id: 'zenithclipper', names: ['ZenithClipper', 'zenithclipper'], dirs: ['%LOCALAPPDATA%\\ZenithClipper', '~/.local/share/ZenithClipper'], procs: ['ZenithClipper.Windows', 'ZenithClipper'] },
     { id: 'zenithoverdrive', names: ['ZenithOverdrive'], dirs: ['%LOCALAPPDATA%\\com.glitchthekillah.zenithoverdrive'], procs: ['ZenithOverdrive'] },
-    { id: 'catalogued', names: ['Zenith Tracker', 'ZenithTracker'], dirs: ['%APPDATA%\\ZenithTracker'], procs: ['ZenithTracker'] },
+    { id: 'catalogued', names: ['Zenith Tracker', 'ZenithTracker'], dirs: ['%APPDATA%\\ZenithTracker'], procs: ['ZenithTracker'], android: 'com.glitchthekillah.zenith_tracker' },
   ];
   let here = {};
   async function scan() {
@@ -180,7 +185,7 @@
     }
     const feat = (yes.filter((p) => p.shots?.length).length ? yes.filter((p) => p.shots?.length) : ps.filter((p) => p.shots?.length)).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
     const word = DEVICE_WORD[platform()];
-    view.innerHTML = `${chips}
+    view.innerHTML = `${selfBar()}${chips}
       ${feat.length ? `<section class="hero2">${feat.map((p, i) => `<div class="hslide${i ? '' : ' on'}" style="${tint(p)}" aria-hidden="${i ? 'true' : 'false'}">
         <img class="hart" src="${esc(p.shots[0])}" alt="" draggable="false">
         <div class="htext">${ball(p)}<h1>${esc(p.name)}</h1><p>${esc(p.tagline)}</p><span class="hmeta">${esc(p.category)}${p.version ? ' · v' + esc(p.version) : ''}</span>
@@ -549,7 +554,7 @@
     const act = e.target.closest('[data-act]');
     if (act) {
       e.stopPropagation();
-      const p = catalog?.products.find((x) => x.id === act.dataset.id);
+      const p = catalog?.products.find((x) => x.id === act.dataset.id) || (act.dataset.id === 'zenithhub' ? selfP : null);
       switch (act.dataset.act) {
         case 'scroll': { const s = act.parentElement.querySelector('.carousel'); const slide = s.querySelector('.slide'); s.scrollBy({ left: +act.dataset.dir * ((slide?.offsetWidth || s.clientWidth * .8) + 14), behavior: 'smooth' }); return; }
         case 'hero': return heroTo(+act.dataset.i);
