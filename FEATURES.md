@@ -11,6 +11,7 @@ Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Ca
 - Device requests: ask for an app on a device it doesn't support yet.
 
 ## Installing
+- Hub updates itself: a bar on Home when a newer Hub is out, Update installs it.
 - Install, update and uninstall silently (no setup windows; closes the app for updates); download button fills with size and speed.
 - Spots Zenith apps already on this device (installed programs, app folders, Start menu shortcuts, running apps; Android package check), reads installed versions, shows Installed / Update / Open / Install again / Uninstall.
 - Android and TV install straight from Hub; TV launcher banner.
