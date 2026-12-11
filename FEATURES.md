@@ -24,3 +24,6 @@ Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Ca
 
 ## Not built yet (ideas)
 - (add ideas here)
+- Open always finds apps the Hub downloaded itself (looks in its own apps folder if the saved path is lost).
+- Download sizes on app rows and pages (KB under 1 MB; sizes for downloads hosted outside GitHub too).
+- When an app's download is a part of it (Zenith Catalogued gives you the Zenith Tracker), its page says so.
