@@ -234,6 +234,7 @@ main { max-width: 1100px; padding: 6px 22px 120px; }
 .ahead .ball { border-radius: 50%; }
 .ahead h1 { margin: 0; font-size: 28px; letter-spacing: -.3px; line-height: 1.15; }
 .ahead .by { color: var(--accent); font-weight: 600; margin-top: 4px; }
+.ahead .part { color: var(--muted); font-size: 14px; margin-top: 6px; max-width: 46ch; line-height: 1.4; }
 .astats { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -4px 18px; }
 .astats div { flex: 1; min-width: 92px; text-align: center; padding: 2px 8px; border-left: 1px solid var(--line); }
 .astats div:first-child { border-left: 0; }

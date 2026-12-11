@@ -165,7 +165,7 @@
     if (d && onDevice(p) && !hasUpdate(p)) return big ? `<button class="${cls}" data-act="launch" data-id="${p.id}">Open</button>` : '<span class="pchip ok">Installed</span>';
     return `<button class="${cls}" data-act="get" data-id="${p.id}">${!d ? 'Open' : hasUpdate(p) ? 'Update' : lib[p.id] ? (big ? 'Install again' : 'Get') : (big ? 'Install' : 'Get')}</button>`;
   };
-  const platChip = (p) => pick(p) ? `<span class="pchip">${PLATFORMS[platform()]}</span>` : p.web && !p.comingSoon ? '<span class="pchip">Web</span>' : '';
+  const platChip = (p) => pick(p) ? `<span class="pchip">${PLATFORMS[platform()]}</span>${pick(p).size ? `<span class="pchip">${esc(pick(p).size)}</span>` : ''}` : p.web && !p.comingSoon ? '<span class="pchip">Web</span>' : '';
   function row(p, withBtn) {
     return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : onDevice(p) ? '<span class="pchip ok">Installed</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
   }
@@ -242,7 +242,7 @@
     const clean = md;
     view.innerHTML = `<div class="apage" style="${tint(p)}"><div class="glow"></div>
       <button class="round" data-act="back" aria-label="Back">${svg('back')}</button>
-      <div class="ahead">${ball(p)}<div><h1>${esc(p.name)}</h1><div class="by">glitch</div>${p.comingSoon ? '<div class="by">In development</div>' : ''}</div></div>
+      <div class="ahead">${ball(p)}<div><h1>${esc(p.name)}</h1><div class="by">glitch</div>${d?.label && d.label !== p.name ? `<div class="part">Installs the ${esc(d.label)}, the part of ${esc(p.name)} that runs on your device</div>` : ''}${p.comingSoon ? '<div class="by">In development</div>' : ''}</div></div>
       <div class="astats">
         <div><b>${p.version ? 'v' + esc(p.version) : '–'}</b><span>Version</span></div>
         <div><b>${esc(d?.size || (p.web ? 'Web' : '–'))}</b><span>${d ? 'Download' : 'Size'}</span></div>

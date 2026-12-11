@@ -5077,7 +5077,7 @@ dependencies = [
 
 [[package]]
 name = "zenith-hub"
-version = "0.1.1"
+version = "0.1.4"
 dependencies = [
  "futures-util",
  "reqwest 0.12.28",

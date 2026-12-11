@@ -28,6 +28,15 @@ fn os_release() -> (String, String, String) {
 }
 
 fn exists(p: &str) -> bool { std::path::Path::new(p).exists() }
+fn hub_copy(app: &tauri::AppHandle, h: &Hint) -> Option<String> {
+    let id_safe: String = h.id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+    let d = app.path().app_local_data_dir().ok()?.join("apps").join(id_safe);
+    let mut found: Vec<std::path::PathBuf> = std::fs::read_dir(&d).ok()?.flatten().map(|e| e.path())
+        .filter(|p| p.extension().map(|x| x.eq_ignore_ascii_case("exe") || x.eq_ignore_ascii_case("appimage")).unwrap_or(false)).collect();
+    // Prefer the file named after the app
+    found.sort_by_key(|p| { let n = p.file_stem().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default(); if h.names.iter().any(|w| w.to_lowercase() == n) { 0 } else { 1 } });
+    found.first().map(|p| p.to_string_lossy().into_owned())
+}
 
 // Which Zenith apps are already on this computer: installed programs (Windows uninstall list, Linux packages,
 // Mac Applications), their data folders and running processes. Returns app id -> version ("" when unknown).
@@ -138,7 +147,7 @@ fn uninstall(hint: Hint) -> Result<String, String> {
 
 // Open an installed Zenith app: the exe its installer registered (Windows), a running copy, the package (Linux) or the app (Mac)
 #[tauri::command]
-fn launch(hint: Hint) -> Result<(), String> {
+fn launch(app: tauri::AppHandle, hint: Hint) -> Result<(), String> {
     #[cfg(windows)]
     {
         use winreg::{enums::*, RegKey};
@@ -168,6 +177,7 @@ fn launch(hint: Hint) -> Result<(), String> {
         return Ok(());
     }
     if !hint.path.is_empty() && exists(&hint.path) { std::process::Command::new(&hint.path).spawn().map_err(|e| e.to_string())?; return Ok(()); }
+    if let Some(p) = hub_copy(&app, &hint) { std::process::Command::new(&p).spawn().map_err(|e| e.to_string())?; return Ok(()); }
     // Portable apps: bring up a running copy's exe again
     let mut sys = sysinfo::System::new();
     sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
@@ -213,7 +223,7 @@ async fn install(path: String, hint: Hint) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn installed(hints: Vec<Hint>) -> std::collections::HashMap<String, String> {
+fn installed(app: tauri::AppHandle, hints: Vec<Hint>) -> std::collections::HashMap<String, String> {
     let progs = programs();
     let mut sys = sysinfo::System::new();
     sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
@@ -225,6 +235,8 @@ fn installed(hints: Vec<Hint>) -> std::collections::HashMap<String, String> {
         if let Some(l) = shortcut(&h.names) { found.insert(h.id, exe_version(&l)); continue; }
         #[cfg(windows)]
         if !h.path.is_empty() && exists(&h.path) { found.insert(h.id, exe_version(&h.path)); continue; }
+        #[cfg(windows)]
+        if let Some(p) = hub_copy(&app, &h) { found.insert(h.id, exe_version(&p)); continue; }
         if (!h.path.is_empty() && exists(&h.path)) || h.dirs.iter().any(|d| exists(&expand(d))) || h.procs.iter().any(|p| running.contains(&p.to_lowercase())) { found.insert(h.id, String::new()); }
     }
     found
