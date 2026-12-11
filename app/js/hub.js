@@ -169,7 +169,33 @@
   function row(p, withBtn) {
     return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : onDevice(p) ? '<span class="pchip ok">Installed</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
   }
-  const head = (title, more) => `<div class="shead"><h2>${title}</h2>${more ? `<button class="round" data-act="more" data-more="${more}" aria-label="See all">${svg('arrow')}</button>` : ''}</div>`;
+  // Apps on this device with a newer version out
+  const updates = () => (catalog?.products || []).filter((p) => onDevice(p) && hasUpdate(p) && available(p) && pick(p));
+  const updAll = (n) => n > 1 ? `<button class="btn small" data-act="updall">Update all</button>` : '';
+  function badge() {
+    const n = updates().length, b = $('#tabs [data-tab="lib"]');
+    if (b) { if (n) b.dataset.n = n; else delete b.dataset.n; }
+  }
+  // One after another, so each download gets the whole connection
+  let updating = false;
+  async function updateAll(list = updates(), quiet = false) {
+    if (updating || !list.length) return; updating = true;
+    let done = 0;
+    try { for (const p of list) { if (busy.has(p.id)) continue; await get(p, pick(p), quiet); done++; } }
+    finally { updating = false; }
+    if (!quiet && done > 1) toast(`Updated ${done} apps.`);
+    return done;
+  }
+  // Recent releases across every Zenith app, newest first
+  function feed() {
+    const out = [];
+    for (const p of catalog?.products || []) for (const h of (p.history || []).slice(0, 3)) if (h.notes && h.date && Date.now() - Date.parse(h.date) < 45 * 864e5) out.push({ p, h });
+    out.sort((a, b) => Date.parse(b.h.date) - Date.parse(a.h.date));
+    if (!out.length) return '';
+    const first = (n) => (String(n).replace(/\r/g, '').split('\n').map((l) => l.trim()).find((l) => /^[-*]\s+/.test(l)) || '').replace(/^[-*]\s+/, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/`/g, '');
+    return head('New from Zenith') + `<div class="feed">${out.slice(0, 6).map(({ p, h }) => `<button class="fcard" data-open="${p.id}" style="${tint(p)}"><span class="ftop">${ball(p)}<span><b>${esc(p.name)}</b><small>v${esc(String(h.version).replace(/^[^\d]*/, ''))} · ${ago(h.date)}</small></span></span><span class="fnote">${esc(first(h.notes))}</span></button>`).join('')}</div>`;
+  }
+  const head = (title, more, extra = '') => `<div class="shead"><h2>${title}</h2>${extra}${more ? `<button class="round" data-act="more" data-more="${more}" aria-label="See all">${svg('arrow')}</button>` : ''}</div>`;
 
   // ---- Home ----
   let cat = '';
@@ -185,12 +211,15 @@
     }
     const feat = (yes.filter((p) => p.shots?.length).length ? yes.filter((p) => p.shots?.length) : ps.filter((p) => p.shots?.length)).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
     const word = DEVICE_WORD[platform()];
-    view.innerHTML = `${selfBar()}${chips}
+    const ups = updates();
+    const upBar = ups.length ? `<div class="selfup" style="${tint(ups[0])}">${ball(ups[0])}<div><b>${ups.length === 1 ? `${esc(ups[0].name)} ${esc(ups[0].version)} is out` : `${ups.length} updates ready`}</b><small>${esc(ups.map((p) => p.name).join(', '))}</small></div>${ups.length === 1 ? `<button class="btn" data-act="get" data-id="${ups[0].id}">Update</button>` : '<button class="btn" data-act="updall">Update all</button>'}</div>` : '';
+    view.innerHTML = `${selfBar()}${upBar}${chips}
       ${feat.length ? `<section class="hero2">${feat.map((p, i) => `<div class="hslide${i ? '' : ' on'}" style="${tint(p)}" aria-hidden="${i ? 'true' : 'false'}">
         <img class="hart" src="${esc(p.shots[0])}" alt="" draggable="false">
         <div class="htext">${ball(p)}<h1>${esc(p.name)}</h1><p>${esc(p.tagline)}</p><span class="hmeta">${esc(p.category)}${p.version ? ' · v' + esc(p.version) : ''}</span>
           <div class="actions">${action(p, 'hero')}<button class="btn quiet" data-open="${p.id}">Details</button></div></div></div>`).join('')}
         ${feat.length > 1 ? `<div class="hdots">${feat.map((p, i) => `<button class="${i ? '' : 'on'}" data-act="hero" data-i="${i}" aria-label="${esc(p.name)}"></button>`).join('')}</div>` : ''}</section>` : ''}
+      ${feed()}
       ${yes.length ? head(`Recommended for you on ${PLATFORMS[platform()]}`, 'yes') + `<div class="list">${yes.map((p) => row(p)).join('')}</div>` : ''}
       ${no.length ? head(`Not on your ${word} yet`) + `<p class="hint">Ask for your ${word} and it goes straight to the developer.</p><div class="list">${no.map((p) => row(p, true)).join('')}</div>` : ''}
       ${dev.length ? head('In development') + `<div class="list">${dev.map((p) => row(p)).join('')}</div>` : ''}`;
@@ -212,10 +241,10 @@
   // ---- Library ----
   function library() {
     const mine = (catalog?.products || []).filter((p) => lib[p.id] || onDevice(p));
-    const ups = mine.filter(hasUpdate);
+    const ups = mine.filter(hasUpdate), upAll = updates();
     view.innerHTML = `<h1 class="ptitle">Library</h1>
       ${acct.token ? '' : `<div class="note">Apps you get on this ${DEVICE_WORD[platform()]} show up here. <button class="link" data-act="signin">Sign in</button> to see them on every device.</div>`}
-      ${ups.length ? head(`Updates (${ups.length})`) + `<div class="list">${ups.map((p) => row(p, true)).join('')}</div>` : ''}
+      ${ups.length ? head(`Updates (${ups.length})`, '', updAll(upAll.length)) + `<div class="list">${ups.map((p) => row(p, true)).join('')}</div>` : ''}
       ${head('Your apps')}${mine.length ? `<div class="list">${mine.map((p) => `<div class="lrow" data-open="${p.id}" tabindex="0" role="button">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${onDevice(p) ? `${here[p.id] ? 'v' + esc(here[p.id]) + ' · ' : ''}On this ${DEVICE_WORD[platform()]}` : `${lib[p.id].version ? 'v' + esc(lib[p.id].version) + ' · ' : ''}${PLATFORMS[lib[p.id].platform] || ''} · got ${ago(lib[p.id].at)}`}</span></span>${action(p)}</div>`).join('')}</div>` : `<div class="empty">Nothing yet. Apps you get from Hub land here.</div>`}`;
   }
 
@@ -290,7 +319,7 @@
     route = r;
     if (push) history.pushState({ r }, '');
     ({ home, search, lib: library, you }[r] || (() => detail(r.slice(4))))();
-    requestAnimationFrame(trimMore);
+    requestAnimationFrame(trimMore); badge();
     document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (TABS.includes(r) ? r : 'home')));
     document.body.classList.toggle('inapp', !TABS.includes(r));
     view.scrollTop = 0; window.scrollTo(0, 0);
@@ -328,7 +357,7 @@
 
   // ---- Getting an app ----
   const busy = new Set();
-  async function get(p, d) {
+  async function get(p, d, quiet = false) {
     if (!d) { if (p.web) open(p.web); return; }
     if (busy.has(p.id)) return;
     if (!T) { remember(p); open(d.url); return; }
@@ -369,12 +398,12 @@
         let how = '';
         try { how = await invoke('install', { path, hint: { id: f.id, path: '', names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } }); }
         catch (e) { toast(`${String(e?.message || e)} Opening the installer instead.`); await T.opener.openPath(path).catch(() => T.opener.revealItemInDir(path).catch(() => {})); }
-        if (how === 'installed') toast(`${p.name} is installed.`);
-        if (how === 'portable') toast(`${p.name} is ready. It runs without installing, so Open starts it from where Hub saved it.`);
+        if (how === 'installed' && !quiet) toast(`${p.name} is installed.`);
+        if (how === 'portable' && !quiet) toast(`${p.name} is ready. It runs without installing, so Open starts it from where Hub saved it.`);
         await scan();
       }
     } catch (err) {
-      toast(String(err?.message || err || 'The download failed.'));
+      toast(`${quiet ? `Couldn't update ${p.name}: ` : ''}${String(err?.message || err || 'The download failed.')}`);
     } finally {
       off(); busy.delete(p.id);
       if (!busy.size) go(route, false);
@@ -498,10 +527,13 @@
         <select id="s-fmt">${FORMATS[plat].map((k) => `<option value="${k}"${formatFor(plat) === k ? ' selected' : ''}>${KINDS[k][0]} (${KINDS[k][1]})</option>`).join('')}</select></div>
       <div class="row"><label for="s-fx">Effects<small>${settings.autoLight && (settings.fx || 'auto') === 'auto' ? 'Auto switched to lighter effects because Hub was running slowly' : 'Auto goes lighter if Hub runs slowly'}</small></label>
         <select id="s-fx">${[['auto', 'Auto'], ['full', 'Full'], ['light', 'Light']].map(([k, v]) => `<option value="${k}"${(settings.fx || 'auto') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+      ${window.HubAndroid || !T ? '' : `<div class="row"><label for="s-auto">Update apps automatically<small>Hub checks every few hours and updates apps in the background. An app that's open waits until you close it.</small></label>
+        <select id="s-auto">${[['off', 'Off'], ['on', 'On']].map(([k, v]) => `<option value="${k}"${(settings.autoUpdate ? 'on' : 'off') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>`}
       <div class="row"><label>Zenith Hub<small>Version ${esc(window.__HUB_VERSION || '0.1.0')}</small></label></div>
       <div class="end"><button class="btn" data-act="close">Done</button></div>`);
     $('#s-plat').onchange = (e) => { settings.platform = e.target.value; save(); settingsSheet(); go(route, false); };
     $('#s-fx').onchange = (e) => { settings.fx = e.target.value; if (settings.fx !== 'auto') settings.autoLight = false; save(); applyFx(); settingsSheet(); };
+    if ($('#s-auto')) $('#s-auto').onchange = (e) => { settings.autoUpdate = e.target.value === 'on'; save(); if (settings.autoUpdate) autoUpdate(); };
     $('#s-fmt').onchange = (e) => { settings.formats[platform()] = e.target.value; save(); go(route, false); };
   }
 
@@ -573,6 +605,7 @@
         case 'expand': { const el = document.getElementById(act.dataset.t); el?.classList.toggle('open'); act.textContent = el?.classList.contains('open') ? 'Less' : 'More'; return; }
         case 'close': return closeSheet();
         case 'get': return p && get(p, pick(p));
+        case 'updall': return updateAll();
         case 'file': return p && get(p, p.downloads[+act.dataset.i]);
         case 'web': return p?.web && open(p.web);
         case 'request': return p && requestSheet(p);
@@ -620,6 +653,21 @@
     if (best) { e.preventDefault(); best.focus(); best.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   });
 
+  // ---- Background updates: on start and every 4 hours, only apps that aren't open ----
+  async function autoUpdate() {
+    if (!settings.autoUpdate || !T || window.HubAndroid || updating || busy.size) return;
+    await load(); await scan();
+    const list = [];
+    for (const p of updates()) {
+      const f = FIND.find((x) => x.id === p.id) || { id: p.id };
+      let open = true; try { open = await invoke('running', { hint: { id: f.id, path: '', names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } }); } catch {}
+      if (!open) list.push(p);
+    }
+    const n = await updateAll(list, true);
+    if (n) { toast(`Updated ${list.map((p) => p.name).join(', ')} in the background.`); go(route, false); } else badge();
+  }
+  setInterval(autoUpdate, 4 * 3600e3);
+
   // ---- Start ----
   (async () => {
     applyFx();
@@ -629,6 +677,7 @@
     await Promise.all([load(), syncLibrary(), scan()]);
     go('home', false);
     history.replaceState({ r: 'home' }, '');
+    setTimeout(autoUpdate, 20000);
     if (!acct.token && !settings.gateSeen) gate(true);
     else if (!settings.firstRunDone) firstRun();
     try { window.__HUB_VERSION = await T?.app.getVersion(); } catch {}
