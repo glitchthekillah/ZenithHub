@@ -17,6 +17,9 @@ Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Ca
 - Android and TV install straight from Hub; TV launcher banner.
 - Keeps Downloads clean: installers removed after installing, portable apps get their own folder.
 - Open button for apps you have, rechecks what is installed when you come back; Uninstall runs the app's own uninstaller (Android asks the system).
+- Open always finds apps the Hub downloaded itself (looks in its own apps folder if the saved path is lost).
+- Download sizes on app rows and pages (KB under 1 MB; sizes for downloads hosted outside GitHub too).
+- When an app's download is a part of it (Zenith Catalogued gives you the Zenith Tracker), its page says so.
 
 ## Account and look
 - Sign in with your Zenith account or skip; library of your apps follows your account; profile picture; email not shown on You.
@@ -24,6 +27,3 @@ Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Ca
 
 ## Not built yet (ideas)
 - (add ideas here)
-- Open always finds apps the Hub downloaded itself (looks in its own apps folder if the saved path is lost).
-- Download sizes on app rows and pages (KB under 1 MB; sizes for downloads hosted outside GitHub too).
-- When an app's download is a part of it (Zenith Catalogued gives you the Zenith Tracker), its page says so.
