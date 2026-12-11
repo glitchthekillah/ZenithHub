@@ -5,6 +5,7 @@ What Hub does today. Keep this up to date with every change that adds, changes o
 Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Catalog comes from Zenith Accounts (built from each app's latest GitHub release).
 
 ## Store
+- New from Zenith on Home: latest releases across every app (last 45 days, newest first), first note of each.
 - Store layout: featured hero (one app at a time, screenshot fading in, dots, auto-rotate, swipe), category chips, app rows, bottom tabs (Home, Search, Library, You).
 - Apps picked for your device; apps you can't get yet are slim rows; In development section; web apps tagged Web; Hub doesn't list itself.
 - App pages: screenshots, real logos, release notes (bold and bullet lists, More only when there's more), release history, file sizes.
@@ -20,6 +21,8 @@ Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Ca
 - Open always finds apps the Hub downloaded itself (looks in its own apps folder if the saved path is lost).
 - Download sizes on app rows and pages (KB under 1 MB; sizes for downloads hosted outside GitHub too).
 - When an app's download is a part of it (Zenith Catalogued gives you the Zenith Tracker), its page says so.
+- Update all on Home and in Library (one after another); Library tab shows how many updates are waiting.
+- Update apps automatically (Settings, desktop only): checks on start and every 4 hours, skips apps that are open.
 
 ## Account and look
 - Sign in with your Zenith account or skip; library of your apps follows your account; profile picture; email not shown on You.

@@ -405,3 +405,19 @@ body { overflow-x: hidden; }
 .rel .notes { padding: 0 2px 16px; }
 /* Hub's own update bar on Home */
 .selfup{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,color-mix(in srgb,var(--a) 28%,transparent),color-mix(in srgb,var(--c) 18%,transparent)),rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}.selfup .appicon,.selfup .ball{width:40px;height:40px;flex:none}.selfup>div{flex:1;min-width:0;display:grid;gap:2px}.selfup small{opacity:.7}
+
+/* Update count on the Library tab */
+.tabs button[data-n]::after { content: attr(data-n); position: absolute; transform: translate(10px, -8px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--panel, #111); }
+.tabs button[data-n] { position: relative; }
+.shead .btn { margin-left: auto; margin-right: 8px; }
+/* New from Zenith: recent releases */
+.feed { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+.fcard { display: flex; flex-direction: column; gap: 10px; text-align: left; padding: 14px; border-radius: 16px; color: inherit; background: linear-gradient(140deg, color-mix(in srgb, var(--a) 22%, transparent), color-mix(in srgb, var(--c) 12%, transparent)), rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); transition: transform .16s ease-out, border-color .16s ease; }
+.fcard:hover, .fcard:focus-visible { border-color: rgba(255,255,255,.28); }
+.fcard:active { transform: scale(.98); }
+.fcard .ftop { display: flex; align-items: center; gap: 10px; }
+.fcard .ftop .appicon, .fcard .ftop .ball { width: 36px; height: 36px; flex: none; }
+.fcard .ftop b { display: block; font-size: 14.5px; }
+.fcard .ftop small { color: var(--muted); font-size: 12.5px; }
+.fcard .fnote { font-size: 13.5px; line-height: 1.4; color: color-mix(in srgb, #fff 82%, transparent); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .fcard { transition: none; } }

@@ -190,6 +190,17 @@ fn launch(app: tauri::AppHandle, hint: Hint) -> Result<(), String> {
     Err("notfound".into())
 }
 
+// Is the app open right now? Background updates wait for it to close instead of closing it on you.
+#[tauri::command]
+fn running(hint: Hint) -> bool {
+    let mut sys = sysinfo::System::new();
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    sys.processes().values().any(|p| {
+        let n = p.name().to_string_lossy().to_lowercase();
+        hint.procs.iter().chain(hint.names.iter()).any(|w| n.trim_end_matches(".exe") == w.to_lowercase())
+    })
+}
+
 // Install what Hub downloaded without any setup windows: closes the app if it's running (updates), then runs the
 // installer silently (Inno Setup, NSIS or MSI) and waits for it. "portable" means there's nothing to install.
 #[tauri::command]
@@ -324,7 +335,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![device, download, installed, uninstall, launch, install])
+        .invoke_handler(tauri::generate_handler![device, download, installed, uninstall, launch, install, running])
         .run(tauri::generate_context!())
         .expect("error while running Zenith Hub");
 }
