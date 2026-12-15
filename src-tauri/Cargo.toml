@@ -3,7 +3,6 @@ name = "zenith-hub"
 version = "0.1.5"
 description = "Zenith Hub: get every Zenith app for your device."
 authors = ["glitch"]
-license = "MIT"
 edition = "2021"
 
 [lib]
