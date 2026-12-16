@@ -1,8 +1,8 @@
-// Zenith Hub: a store for every Zenith app. The catalog comes from accounts.glitchthekillah.com/v1/hub/catalog
+// Zenith Hub: a store for every Zenith app. The catalog comes from accounts.zenithapp.dev/v1/hub/catalog
 // (built from the latest GitHub releases), so new apps and versions show up without updating Hub.
 (() => {
   'use strict';
-  const API = 'https://accounts.glitchthekillah.com/v1/hub';
+  const API = 'https://accounts.zenithapp.dev/v1/hub';
   const T = window.__TAURI__;
   const invoke = (cmd, args) => T ? T.core.invoke(cmd, args) : Promise.reject(new Error('Not in the app'));
   const $ = (s, el = document) => el.querySelector(s);
@@ -81,7 +81,7 @@
   const tint = (p) => `--a:${p.color[0]};--b:${p.color[1]};--c:${p.color[2]}`;
 
   // ---- Zenith account (optional): the same sign-in every Zenith app uses ----
-  const ACC = 'https://accounts.glitchthekillah.com/v1';
+  const ACC = 'https://accounts.zenithapp.dev/v1';
   const acct = (() => { try { return JSON.parse(localStorage.getItem('hub-account') || 'null'); } catch { return null; } })() || {};
   const saveAcct = () => { try { localStorage.setItem('hub-account', JSON.stringify(acct)); } catch {} };
   const b64 = (u) => btoa(String.fromCharCode(...u)), unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -308,7 +308,7 @@
   }
   function closeGate() { $('#gate').hidden = true; $('#gate').innerHTML = ''; const first = !settings.gateSeen; settings.gateSeen = true; save(); avatar(); if (first && !settings.firstRunDone) firstRun(); }
   // Your profile picture (the one on your Catalogued profile), over your initial until it loads
-  const avatarHtml = (big) => `<span class="avatar${big ? ' big' : ''}">${acct.token ? esc(who().slice(0, 1).toUpperCase()) + (acct.name ? `<img src="https://catalogued.glitchthekillah.com/api/avatar/${encodeURIComponent(acct.name)}" alt="">` : '') : svg('you')}</span>`;
+  const avatarHtml = (big) => `<span class="avatar${big ? ' big' : ''}">${acct.token ? esc(who().slice(0, 1).toUpperCase()) + (acct.name ? `<img src="https://catalogued.zenithapp.dev/api/avatar/${encodeURIComponent(acct.name)}" alt="">` : '') : svg('you')}</span>`;
   document.addEventListener('error', (e) => { if (e.target?.matches?.('.avatar img')) e.target.remove(); }, true);
   function avatar() { $('#me').innerHTML = avatarHtml(); $('#me').setAttribute('aria-label', acct.token ? 'You: ' + who() : 'Sign in'); }
 
@@ -600,8 +600,8 @@
         case 'skip': return closeGate();
         case 'signout': signOut(); toast('Signed out.'); return you();
         case 'settings': return settingsSheet();
-        case 'portal': return open('https://account.glitchthekillah.com');
-        case 'newacct': return open('https://account.glitchthekillah.com/#signup');
+        case 'portal': return open('https://account.zenithapp.dev');
+        case 'newacct': return open('https://account.zenithapp.dev/#signup');
         case 'expand': { const el = document.getElementById(act.dataset.t); el?.classList.toggle('open'); act.textContent = el?.classList.contains('open') ? 'Less' : 'More'; return; }
         case 'close': return closeSheet();
         case 'get': return p && get(p, pick(p));
