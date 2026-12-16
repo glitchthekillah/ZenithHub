@@ -28,6 +28,19 @@ fn os_release() -> (String, String, String) {
 }
 
 fn exists(p: &str) -> bool { std::path::Path::new(p).exists() }
+// Starts a program. Apps that run as administrator (ZenithOverdrive) refuse a plain start (Windows error 740),
+// so those go through the shell, which shows the usual admin prompt.
+fn start_exe(path: &str) -> Result<(), String> {
+    match std::process::Command::new(path).spawn() {
+        Ok(_) => Ok(()),
+        #[cfg(windows)]
+        Err(e) if e.raw_os_error() == Some(740) => {
+            use std::os::windows::process::CommandExt;
+            std::process::Command::new("cmd").raw_arg(format!("/C start \"\" \"{path}\"")).creation_flags(0x0800_0000).spawn().map(|_| ()).map_err(|e| e.to_string())
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
 fn hub_copy(app: &tauri::AppHandle, h: &Hint) -> Option<String> {
     let id_safe: String = h.id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
     let d = app.path().app_local_data_dir().ok()?.join("apps").join(id_safe);
@@ -160,7 +173,7 @@ fn launch(app: tauri::AppHandle, hint: Hint) -> Result<(), String> {
                 let icon: String = k.get_value("DisplayIcon").unwrap_or_default();
                 let exe = icon.split(',').next().unwrap_or("").trim().trim_matches('"').to_string();
                 if exe.to_lowercase().ends_with(".exe") && exists(&exe) {
-                    std::process::Command::new(&exe).spawn().map_err(|e| e.to_string())?;
+                    start_exe(&exe)?;
                     return Ok(());
                 }
             }
@@ -176,8 +189,8 @@ fn launch(app: tauri::AppHandle, hint: Hint) -> Result<(), String> {
         std::process::Command::new("cmd").raw_arg(format!("/C start \"\" \"{l}\"")).creation_flags(0x0800_0000).spawn().map_err(|e| e.to_string())?;
         return Ok(());
     }
-    if !hint.path.is_empty() && exists(&hint.path) { std::process::Command::new(&hint.path).spawn().map_err(|e| e.to_string())?; return Ok(()); }
-    if let Some(p) = hub_copy(&app, &hint) { std::process::Command::new(&p).spawn().map_err(|e| e.to_string())?; return Ok(()); }
+    if !hint.path.is_empty() && exists(&hint.path) { start_exe(&hint.path)?; return Ok(()); }
+    if let Some(p) = hub_copy(&app, &hint) { start_exe(&p)?; return Ok(()); }
     // Portable apps: bring up a running copy's exe again
     let mut sys = sysinfo::System::new();
     sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
