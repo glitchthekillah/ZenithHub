@@ -159,6 +159,8 @@
   const ago = (iso) => { if (!iso) return ''; const d = (Date.now() - Date.parse(iso)) / 864e5; return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 30 ? `${Math.floor(d)} days ago` : new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
   const action = (p, big) => {
     const cls = big === 'hero' ? 'btn' : `btn${big ? ' wide' : ' small'}`;
+    const nu = p.replacedBy && catalog?.products.find((x) => x.id === p.replacedBy);
+    if (nu) return `<button class="${cls}" data-act="get" data-id="${nu.id}">${onDevice(nu) ? `Open ${esc(nu.name)}` : `Get ${esc(nu.name)}`}</button>`;
     if (p.comingSoon) return big ? `<button class="${cls}" disabled>In development</button>` : '';
     if (!available(p)) return `<button class="${cls} quiet" data-act="request" data-id="${p.id}">${big ? `Request for my ${DEVICE_WORD[platform()]}` : 'Request'}</button>`;
     const d = pick(p);
@@ -167,10 +169,10 @@
   };
   const platChip = (p) => pick(p) ? `<span class="pchip">${PLATFORMS[platform()]}</span>${pick(p).size ? `<span class="pchip">${esc(pick(p).size)}</span>` : ''}` : p.web && !p.comingSoon ? '<span class="pchip">Web</span>' : '';
   function row(p, withBtn) {
-    return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : onDevice(p) ? '<span class="pchip ok">Installed</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
+    return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.replacedBy ? `Replaced by ${catalog?.products.find((x) => x.id === p.replacedBy)?.name || 'a newer app'}` : p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : onDevice(p) ? '<span class="pchip ok">Installed</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
   }
   // Apps on this device with a newer version out
-  const updates = () => (catalog?.products || []).filter((p) => onDevice(p) && hasUpdate(p) && available(p) && pick(p));
+  const updates = () => (catalog?.products || []).filter((p) => !p.replacedBy && onDevice(p) && hasUpdate(p) && available(p) && pick(p));
   const updAll = (n) => n > 1 ? `<button class="btn small" data-act="updall">Update all</button>` : '';
   function badge() {
     const n = updates().length, b = $('#tabs [data-tab="lib"]');
@@ -201,7 +203,7 @@
   let cat = '';
   function home() {
     if (!catalog) { view.innerHTML = `<div class="empty">Couldn't load the Zenith apps. Check your connection and open Hub again.</div>`; return; }
-    const ps = catalog.products, yes = ps.filter(available), no = ps.filter((p) => !available(p) && !p.comingSoon), dev = ps.filter((p) => p.comingSoon);
+    const ps = catalog.products.filter((p) => !p.hidden), yes = ps.filter(available), no = ps.filter((p) => !available(p) && !p.comingSoon), dev = ps.filter((p) => p.comingSoon);
     const cats = [...new Set(ps.filter((p) => !p.comingSoon).map((p) => p.category))];
     const chips = `<nav class="cats">${[['', 'For you'], ...cats.map((c) => [c, c]), ...(dev.length ? [['dev', 'In development']] : [])].map(([k, l]) => `<button class="cat${cat === k ? ' on' : ''}" data-act="cat" data-cat="${esc(k)}">${esc(l)}</button>`).join('')}</nav>`;
     if (cat) {
@@ -231,7 +233,7 @@
     view.innerHTML = `<label class="search big">${svg('search')}<input id="q" type="search" placeholder="Search Zenith apps" autocomplete="off" spellcheck="false" value="${esc(query)}"></label><div id="results"></div>`;
     const draw = () => {
       const q = query.trim().toLowerCase();
-      const all = (catalog?.products || []).filter((p) => !q || `${p.name} ${p.tagline} ${p.category} ${p.about}`.toLowerCase().includes(q));
+      const all = (catalog?.products || []).filter((p) => !p.hidden && (!q || `${p.name} ${p.tagline} ${p.category} ${p.about}`.toLowerCase().includes(q)));
       $('#results').innerHTML = all.length ? `<div class="list">${all.map((p) => row(p, true)).join('')}</div>` : `<div class="empty">No Zenith app matches "${esc(query)}".</div>`;
     };
     $('#q').addEventListener('input', (e) => { query = e.target.value; draw(); });
