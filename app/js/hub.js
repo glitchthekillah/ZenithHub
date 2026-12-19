@@ -89,14 +89,14 @@
     const r = await fetch(ACC + path, { method: opt.method || 'GET', headers: { ...(acct.token ? { authorization: 'Bearer ' + acct.token } : {}), ...(opt.body ? { 'content-type': 'application/json' } : {}) }, body: opt.body ? JSON.stringify(opt.body) : undefined });
     const d = await r.json().catch(() => ({}));
     if (r.status === 401 && acct.token) { signOut(true); throw new Error('You were signed out. Sign in again.'); }
-    if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.');
+    if (!r.ok) { const e = new Error(d.error || 'Something went wrong. Try again.'); e.twoFactor = !!d.twoFactor; throw e; }
     return d;
   }
-  async function signIn(who, password) {
+  async function signIn(who, password, code) {
     const { salt } = await accCall('/prelogin', { method: 'POST', body: { email: who } });
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
     const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(salt), iterations: 310000 }, base, 512));
-    const r = await accCall('/login', { method: 'POST', body: { email: who, auth: b64(bits.slice(0, 32)), device: 'Zenith Hub (' + PLATFORMS[detected] + ')' } });
+    const r = await accCall('/login', { method: 'POST', body: { email: who, auth: b64(bits.slice(0, 32)), device: 'Zenith Hub (' + PLATFORMS[detected] + ')', ...(code ? { code } : {}) } });
     Object.assign(acct, { token: r.token, email: r.email, name: (r.usernames || [])[0] || '' }); saveAcct();
     await syncLibrary();
   }
@@ -295,15 +295,16 @@
   function gate(first) {
     const el = $('#gate');
     el.innerHTML = `<div class="gbox"><span class="ball hub big"></span><h1>Zenith Hub</h1><p>Sign in with your Zenith account, the same one every Zenith app uses.</p>
-      <form id="gform"><input id="gwho" autocomplete="username" placeholder="Email or username" required><input id="gpw" type="password" autocomplete="current-password" placeholder="Password" required>
+      <form id="gform"><input id="gwho" autocomplete="username" placeholder="Email or username" required><input id="gpw" type="password" autocomplete="current-password" placeholder="Password" required><input id="gcode" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from your authenticator app" hidden>
       <button class="btn wide" id="ggo">Sign in</button></form>
       <button class="btn wide quiet" data-act="skip">${first ? 'Continue without signing in' : 'Not now'}</button>
       <button class="link" data-act="newacct">Make a Zenith account</button></div>`;
     el.hidden = false; setTimeout(() => $('#gwho').focus(), 0);
     $('#gform').onsubmit = async (e) => {
       e.preventDefault(); const b = $('#ggo'); b.disabled = true; b.textContent = 'Signing in';
-      try { await signIn($('#gwho').value.trim(), $('#gpw').value); closeGate(); toast(`Signed in as ${who()}.`); go(route, false); }
-      catch (err) { b.disabled = false; b.textContent = 'Sign in'; toast(err.message); }
+      try { await signIn($('#gwho').value.trim(), $('#gpw').value, $('#gcode').hidden ? '' : $('#gcode').value.trim()); closeGate(); toast(`Signed in as ${who()}.`); go(route, false); }
+      // Two-factor sign-in is on: ask for the code from the authenticator app (or a backup code)
+      catch (err) { b.disabled = false; b.textContent = 'Sign in'; if (err.twoFactor) { $('#gcode').hidden = false; $('#gcode').focus(); } toast(err.message); }
     };
   }
   function closeGate() { $('#gate').hidden = true; $('#gate').innerHTML = ''; const first = !settings.gateSeen; settings.gateSeen = true; save(); avatar(); if (first && !settings.firstRunDone) firstRun(); }

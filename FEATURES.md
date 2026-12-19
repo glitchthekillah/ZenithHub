@@ -26,6 +26,7 @@ Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Ca
 
 ## Account and look
 - Sign in with your Zenith account or skip; library of your apps follows your account; profile picture; email not shown on You.
+- If two-factor sign-in is on for your Zenith account, signing in asks for the code from your authenticator app (or a backup code).
 - Liquid sky background, glass boxes, own title bar and dropdowns, slim scrollbar, fps guard with an Effects setting.
 
 ## Not built yet (ideas)
