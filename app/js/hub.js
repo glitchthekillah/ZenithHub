@@ -358,6 +358,24 @@
 
   // ---- Getting an app ----
   const busy = new Set();
+  // Download and install progress lives here, not in the button, so a page redrawn after switching tabs
+  // gets its progress bar back instead of a plain Get button
+  const prog = new Map();
+  const set = (el, k, v) => { if (el[k] !== v) el[k] = v; };
+  function paint(id) {
+    const s = prog.get(id); if (!s) return;
+    document.querySelectorAll(`[data-act="get"][data-id="${id}"], [data-act="file"][data-id="${id}"]`).forEach((b) => {
+      if (!b.classList.contains('dling')) {
+        b.disabled = true; b.dataset.label = b.dataset.label || b.textContent; b.classList.add('dling');
+        b.innerHTML = '<span class="fill"><i class="sweep"></i></span><span class="lbl"><b></b><small></small></span>';
+      }
+      if (s.inst && !b.classList.contains('installing')) b.classList.add('installing');
+      if (b.style.getPropertyValue('--p') !== s.pct + '%') b.style.setProperty('--p', s.pct + '%');
+      const l = b.querySelector('.lbl'); if (!l) return;
+      set(l.firstChild, 'textContent', s.title); set(l.lastChild, 'textContent', s.sub);
+    });
+  }
+  new MutationObserver(() => { for (const id of prog.keys()) paint(id); }).observe(document.body, { childList: true, subtree: true });
   async function get(p, d, quiet = false) {
     if (!d) { if (p.web) open(p.web); return; }
     if (busy.has(p.id)) return;
@@ -369,19 +387,17 @@
     const buttons = () => document.querySelectorAll(`[data-act="get"][data-id="${p.id}"], [data-act="file"][data-id="${p.id}"]`);
     // The button turns into the progress bar: a glowing fill that grows, a light sweep across it, and size and speed
     const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
-    buttons().forEach((b) => { b.disabled = true; b.dataset.label = b.textContent; b.classList.add('dling'); b.style.setProperty('--p', '0%');
-      b.innerHTML = '<span class="fill"><i class="sweep"></i></span><span class="lbl"><b>Starting download</b><small></small></span>'; });
+    prog.set(p.id, { pct: 0, title: 'Starting download', sub: '', inst: false }); paint(p.id);
     let t0 = performance.now(), g0 = 0, speed = 0;
     const off = await T.event.listen('dl', (e) => {
       if (e.payload.id !== p.id || !e.payload.total) return;
       const { got, total } = e.payload, pct = Math.min(100, Math.round(got / total * 100)), now = performance.now();
       if (now - t0 > 500) { speed = speed ? speed * .6 + (got - g0) / ((now - t0) / 1000) * .4 : (got - g0) / ((now - t0) / 1000); t0 = now; g0 = got; }
-      buttons().forEach((b) => {
-        b.style.setProperty('--p', pct + '%');
-        const l = b.querySelector('.lbl'); if (!l) return;
-        l.firstChild.textContent = pct >= 100 ? 'Finishing up' : `Downloading ${pct}%`;
-        l.lastChild.textContent = `${mb(got)} of ${mb(total)} MB${speed ? ` · ${mb(speed)} MB/s` : ''}`;
-      });
+      { const s = prog.get(p.id); if (!s) return;
+        s.pct = pct; s.title = pct >= 100 ? 'Finishing up' : `Downloading ${pct}%`;
+        s.sub = `${mb(got)} of ${mb(total)} MB${speed ? ` · ${mb(speed)} MB/s` : ''}`;
+        paint(p.id);
+      }
     });
     try {
       const path = await invoke('download', { id: p.id, url: d.url, name: d.name });
@@ -395,7 +411,7 @@
       } else {
         // Install quietly: no setup windows, the button shows it working, then it's ready to open
         const f = FIND.find((x) => x.id === p.id) || { id: p.id };
-        buttons().forEach((b) => { b.classList.add('installing'); b.style.setProperty('--p', '100%'); const l = b.querySelector('.lbl'); if (l) { l.firstChild.textContent = `Installing ${p.name}`; l.lastChild.textContent = 'This takes a few seconds'; } });
+        prog.set(p.id, { pct: 100, title: `Installing ${p.name}`, sub: 'This takes a few seconds', inst: true }); paint(p.id);
         let how = '';
         try { how = await invoke('install', { path, hint: { id: f.id, path: '', names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } }); }
         catch (e) { toast(`${String(e?.message || e)} Opening the installer instead.`); await T.opener.openPath(path).catch(() => T.opener.revealItemInDir(path).catch(() => {})); }
@@ -406,7 +422,7 @@
     } catch (err) {
       toast(`${quiet ? `Couldn't update ${p.name}: ` : ''}${String(err?.message || err || 'The download failed.')}`);
     } finally {
-      off(); busy.delete(p.id);
+      off(); busy.delete(p.id); prog.delete(p.id);
       if (!busy.size) go(route, false);
       for (const ms of [15000, 60000]) setTimeout(() => scan().then(() => { if (!busy.size) go(route, false); }), ms);
       buttons().forEach((b) => { b.disabled = false; b.classList.remove('dling', 'installing'); b.textContent = b.dataset.label || 'Get'; });
