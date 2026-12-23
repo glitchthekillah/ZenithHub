@@ -1,6 +1,10 @@
+<p align="center"><img src="docs/images/logo.png" width="110" alt=""></p>
+
 # Zenith Hub
 
 One place to get every Zenith app, on Windows, Mac, Linux, Android and Android TV.
+
+<p align="center"><img src="docs/images/shot1.jpg" alt="Zenith Hub's store page" width="100%"></p>
 
 - Shows the apps that work on your device, with screenshots, what's new and each app's update history.
 - Installs and updates apps for you, with no setup windows to click through.
