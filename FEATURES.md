@@ -20,7 +20,7 @@ Platforms: Windows, Mac, Linux, Android, Android TV and Fire TV (Android 7+). Ca
 - Open button for apps you have, rechecks what is installed when you come back; Uninstall runs the app's own uninstaller (Android asks the system).
 - Open always finds apps the Hub downloaded itself (looks in its own apps folder if the saved path is lost).
 - Download sizes on app rows and pages (KB under 1 MB; sizes for downloads hosted outside GitHub too).
-- When an app's download is a part of it (Zenith Catalogued gives you the Zenith Tracker), its page says so.
+- When an app's download is a part of it (Zenith Libra gives you the Zenith Tracker), its page says so.
 - Update all on Home and in Library (one after another); Library tab shows how many updates are waiting.
 - Update apps automatically (Settings, desktop only): checks on start and every 4 hours, skips apps that are open.
 
