@@ -15,3 +15,7 @@ One place to get every Zenith app, on Windows, Mac, Linux, Android and Android T
 Download it from the [Releases](../../releases/latest) page.
 
 Build it yourself: `npm install`, then `npx tauri build` (desktop) or `npx tauri android build --apk` (Android and Android TV).
+
+## Credits
+
+Created by glitch: idea, features, design direction and technical direction, including the choice of languages and frameworks. Code written with Claude, an AI by Anthropic.
