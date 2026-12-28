@@ -123,6 +123,8 @@
   // ---- Already on this device: Hub looks for each Zenith app so it doesn't offer to install it twice ----
   const FIND = [
     { id: 'zenith', names: ['Zenith', 'Zenithfin', 'zenith', 'zenithfin'], android: 'com.glitch.zenith' },
+    { id: 'solara', names: ['Solara', 'Zenith Solara', 'solara'], procs: ['solara'], android: 'dev.zenithapp.solara' },
+    { id: 'vega', android: 'dev.zenithapp.vega' },
     { id: 'zenithclipper', names: ['ZenithClipper', 'zenithclipper'], dirs: ['%LOCALAPPDATA%\\ZenithClipper', '~/.local/share/ZenithClipper'], procs: ['ZenithClipper.Windows', 'ZenithClipper'] },
     { id: 'zenithoverdrive', names: ['ZenithOverdrive'], dirs: ['%LOCALAPPDATA%\\com.glitchthekillah.zenithoverdrive'], procs: ['ZenithOverdrive'] },
     { id: 'catalogued', names: ['Zenith Tracker', 'ZenithTracker'], dirs: ['%APPDATA%\\ZenithTracker'], procs: ['ZenithTracker'], android: 'com.glitchthekillah.zenith_tracker' },
