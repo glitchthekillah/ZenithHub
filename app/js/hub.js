@@ -308,7 +308,7 @@
       e.preventDefault(); const b = $('#ggo'); b.disabled = true; b.textContent = 'Signing in';
       try { await signIn($('#gwho').value.trim(), $('#gpw').value, $('#gcode').hidden ? '' : $('#gcode').value.trim()); closeGate(); toast(`Signed in as ${who()}.`); go(route, false); }
       // Two-factor sign-in is on: ask for the code from the authenticator app (or a backup code)
-      catch (err) { b.disabled = false; b.textContent = 'Sign in'; if (err.twoFactor) { $('#gcode').hidden = false; $('#gcode').focus(); } toast(err.message); }
+      catch (err) { if (!b.isConnected) return; b.disabled = false; b.textContent = 'Sign in'; if (err.twoFactor) { $('#gcode').hidden = false; $('#gcode').focus(); } toast(err.message); }
     };
   }
   function closeGate() { $('#gate').hidden = true; $('#gate').innerHTML = ''; const first = !settings.gateSeen; settings.gateSeen = true; save(); avatar(); if (first && !settings.firstRunDone) firstRun(); }
