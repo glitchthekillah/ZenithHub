@@ -605,7 +605,7 @@
     });
   }
   function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; lastFocus?.focus?.(); }
-  $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
+  $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet' && e.detail < 2) closeSheet(); }); // the second press of a double click lands here
   let tt;
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 4200); }
 
