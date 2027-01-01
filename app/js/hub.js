@@ -171,7 +171,7 @@
   };
   const platChip = (p) => pick(p) ? `<span class="pchip">${PLATFORMS[platform()]}</span>${pick(p).size ? `<span class="pchip">${esc(pick(p).size)}</span>` : ''}` : p.web && !p.comingSoon ? '<span class="pchip">Web</span>' : '';
   function row(p, withBtn) {
-    return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.replacedBy ? `Replaced by ${catalog?.products.find((x) => x.id === p.replacedBy)?.name || 'a newer app'}` : p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : onDevice(p) ? '<span class="pchip ok">Installed</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
+    return `<div class="lrow${available(p) || p.comingSoon ? '' : ' off'}" data-open="${p.id}" tabindex="0" role="button" style="${tint(p)}">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${esc(p.replacedBy ? `Replaced by ${catalog?.products.find((x) => x.id === p.replacedBy)?.name || 'a newer app'}` : p.tagline)}</span><span class="chips2"><span class="pchip">${esc(p.comingSoon ? 'In development' : p.category)}</span>${platChip(p)}${hasUpdate(p) ? '<span class="pchip hot">Update</span>' : onDevice(p) && !withBtn ? '<span class="pchip ok">Installed</span>' : ''}</span></span>${withBtn ? action(p) : ''}</div>`;
   }
   // Apps on this device with a newer version out
   const updates = () => (catalog?.products || []).filter((p) => !p.replacedBy && onDevice(p) && hasUpdate(p) && available(p) && pick(p));
