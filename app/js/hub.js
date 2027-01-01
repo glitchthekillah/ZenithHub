@@ -307,7 +307,7 @@
       <button class="btn wide" id="ggo">Sign in</button></form>
       <button class="btn wide quiet" data-act="skip">${first ? 'Continue without signing in' : 'Not now'}</button>
       <button class="link" data-act="newacct">Make a Zenith account</button></div>`;
-    el.hidden = false; setTimeout(() => $('#gwho').focus(), 0);
+    barRoom(); el.hidden = false; setTimeout(() => $('#gwho').focus(), 0);
     $('#gform').onsubmit = async (e) => {
       e.preventDefault(); const b = $('#ggo'); b.disabled = true; b.textContent = 'Signing in';
       try { await signIn($('#gwho').value.trim(), $('#gpw').value, $('#gcode').hidden ? '' : $('#gcode').value.trim()); closeGate(); toast(`Signed in as ${who()}.`); go(route, false); }
@@ -585,9 +585,11 @@
 
   // ---- Sheets and toasts ----
   let lastFocus = null;
+  // Only a page that has a scrollbar keeps room for it behind a box: a short page would move aside
+  const barRoom = () => { const h = document.documentElement; h.classList.toggle('bar-on', h.scrollHeight > h.clientHeight); };
   function sheet(html) {
     const el = $('#sheet');
-    if (el.hidden) lastFocus = document.activeElement;
+    if (el.hidden) { lastFocus = document.activeElement; barRoom(); }
     el.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; el.hidden = false;
     fancySelects(el);
     setTimeout(() => el.querySelector('.ddbtn, textarea, .btn:not([disabled])')?.focus(), 0);
@@ -599,15 +601,15 @@
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ddbtn';
       const list = document.createElement('div'); list.className = 'ddlist'; list.hidden = true; list.setAttribute('role', 'listbox');
       const label = () => { btn.innerHTML = `<span>${esc(sel.options[sel.selectedIndex]?.text || '')}</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>`; };
-      const close = () => { list.hidden = true; wrap.classList.remove('open'); };
+      const away = (e) => { if (!wrap.contains(e.target)) close(); }; // listens only while open, so a closed box leaves nothing behind
+      const close = () => { list.hidden = true; wrap.classList.remove('open'); document.removeEventListener('click', away); };
       const openList = () => {
         list.innerHTML = [...sel.options].map((o, i) => `<button type="button" role="option" class="ddopt${i === sel.selectedIndex ? ' on' : ''}" data-i="${i}">${esc(o.text)}</button>`).join('');
-        list.hidden = false; wrap.classList.add('open'); list.scrollIntoView({ block: 'nearest' }); list.querySelector('.on')?.focus();
+        document.addEventListener('click', away); list.hidden = false; wrap.classList.add('open'); list.scrollIntoView({ block: 'nearest' }); list.querySelector('.on')?.focus();
       };
       btn.onclick = (e) => { e.stopPropagation(); list.hidden ? openList() : close(); };
       list.onclick = (e) => { const o = e.target.closest('.ddopt'); if (!o) return; e.stopPropagation(); sel.selectedIndex = +o.dataset.i; label(); close(); btn.focus(); sel.dispatchEvent(new Event('change', { bubbles: true })); };
       list.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); } };
-      document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
       if (sel.id) btn.id = sel.id + '-btn';
       sel.hidden = true; sel.parentNode.insertBefore(wrap, sel); wrap.append(btn, list, sel); label();
     });
