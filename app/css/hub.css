@@ -109,7 +109,7 @@ textarea { width: 100%; min-height: 80px; resize: vertical; }
 .specs div { display: flex; justify-content: space-between; gap: 10px; } .specs b { color: var(--text); font-weight: 500; text-align: right; }
 .end { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 
-.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 30; background: var(--panel2); border: 1px solid var(--line); padding: 12px 18px; border-radius: 14px; max-width: 90vw; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 30; background: rgba(30,30,44,.97); border: 1px solid var(--line); padding: 12px 18px; border-radius: 14px; max-width: 90vw; }
 .empty { color: var(--muted); padding: 30px 0; }
 
 /* TV: bigger targets, everything reachable with the remote */
