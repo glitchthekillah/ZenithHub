@@ -498,14 +498,15 @@
       <div class="specs">${Object.entries(s).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
       <textarea id="note" maxlength="500" placeholder="Anything else? (optional)"></textarea>
       <div class="end"><button class="btn quiet" data-act="close">Cancel</button><button class="btn" id="send">Send request</button></div>`);
-    $('#send').onclick = async () => {
-      $('#send').disabled = true;
+    const b = $('#send');
+    b.onclick = async () => {
+      b.disabled = true;
       try {
         const r = await fetch(API + '/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: p.id, platform: platform(), specs: s, note: $('#note').value }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || 'The request didn\'t go through. Try again later.');
-        closeSheet(); toast(`Request sent. Thanks, the developer will see you want ${p.name} on ${PLATFORMS[platform()]}.`);
-      } catch (err) { $('#send').disabled = false; toast(err.message); }
+        if (b.isConnected) closeSheet(); toast(`Request sent. Thanks, the developer will see you want ${p.name} on ${PLATFORMS[platform()]}.`);
+      } catch (err) { b.disabled = false; toast(err.message); }
     };
     setTimeout(() => $('#note')?.focus(), 0);
   }
