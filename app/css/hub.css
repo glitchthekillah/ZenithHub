@@ -409,7 +409,7 @@ body { overflow-x: hidden; }
 /* Update count on the Library tab */
 .tabs button[data-n]::after { content: attr(data-n); position: absolute; transform: translate(10px, -8px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--panel, #111); }
 .tabs button[data-n] { position: relative; }
-@media (min-width: 900px) { .tabs button[data-n]::after { left: 20px; top: 2px; transform: none; } }
+@media (min-width: 900px) { .tabs button[data-n]::after { left: 30px; top: 0; transform: none; box-sizing: border-box; } }
 .shead .btn { margin-left: auto; margin-right: 8px; }
 /* New from Zenith: recent releases */
 .feed { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
