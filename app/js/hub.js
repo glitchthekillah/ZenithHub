@@ -85,8 +85,10 @@
   const acct = (() => { try { return JSON.parse(localStorage.getItem('hub-account') || 'null'); } catch { return null; } })() || {};
   const saveAcct = () => { try { localStorage.setItem('hub-account', JSON.stringify(acct)); } catch {} };
   const b64 = (u) => btoa(String.fromCharCode(...u)), unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  // No answer at all: the browser only says "Failed to fetch"
+  const reach = (url, opt) => fetch(url, opt).catch(() => { throw new Error("Couldn't reach the Zenith servers. Check your connection and try again."); });
   async function accCall(path, opt = {}) {
-    const r = await fetch(ACC + path, { method: opt.method || 'GET', headers: { ...(acct.token ? { authorization: 'Bearer ' + acct.token } : {}), ...(opt.body ? { 'content-type': 'application/json' } : {}) }, body: opt.body ? JSON.stringify(opt.body) : undefined });
+    const r = await reach(ACC + path, { method: opt.method || 'GET', headers: { ...(acct.token ? { authorization: 'Bearer ' + acct.token } : {}), ...(opt.body ? { 'content-type': 'application/json' } : {}) }, body: opt.body ? JSON.stringify(opt.body) : undefined });
     const d = await r.json().catch(() => ({}));
     if (r.status === 401 && acct.token) { signOut(true); throw new Error('You were signed out. Sign in again.'); }
     if (!r.ok) { const e = new Error(d.error || 'Something went wrong. Try again.'); e.twoFactor = !!d.twoFactor; throw e; }
@@ -118,7 +120,8 @@
     if (acct.token) accCall('/hub/library', { method: 'POST', body: { id: p.id, version: p.version || '', platform: platform() } }).catch(() => {});
   }
   const newer = (a, b) => { const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-  const hasUpdate = (p) => { const v = p.id in here ? here[p.id] : lib[p.id]?.version; return !!(p.version && v && newer(p.version, v)); };
+  // An app you got on your phone isn't out of date on this PC: it isn't here
+  const hasUpdate = (p) => { const v = p.id in here ? here[p.id] : lib[p.id]?.platform === platform() ? lib[p.id].version : ''; return !!(p.version && v && newer(p.version, v)); };
 
   // ---- Already on this device: Hub looks for each Zenith app so it doesn't offer to install it twice ----
   const FIND = [
@@ -162,7 +165,7 @@
   const action = (p, big) => {
     const cls = big === 'hero' ? 'btn' : `btn${big ? ' wide' : ' small'}`;
     const nu = p.replacedBy && catalog?.products.find((x) => x.id === p.replacedBy);
-    if (nu) return `<button class="${cls}" data-act="get" data-id="${nu.id}">${onDevice(nu) ? `Open ${esc(nu.name)}` : `Get ${esc(nu.name)}`}</button>`;
+    if (nu) { const open = onDevice(nu) && !hasUpdate(nu); return `<button class="${cls}" data-act="${open ? 'launch' : 'get'}" data-id="${nu.id}">${open ? 'Open' : onDevice(nu) ? 'Update' : 'Get'} ${esc(nu.name)}</button>`; }
     if (p.comingSoon) return big ? `<button class="${cls}" disabled>In development</button>` : '';
     if (!available(p)) return `<button class="${cls} quiet" data-act="request" data-id="${p.id}">${big ? `Request for my ${DEVICE_WORD[platform()]}` : 'Request'}</button>`;
     const d = pick(p);
@@ -184,10 +187,10 @@
   let updating = false;
   async function updateAll(list = updates(), quiet = false) {
     if (updating || !list.length) return; updating = true;
-    let done = 0;
-    try { for (const p of list) { if (busy.has(p.id)) continue; await get(p, pick(p), quiet); done++; } }
+    const done = [], not = [];
+    try { for (const p of list) { if (busy.has(p.id)) continue; (await get(p, pick(p), quiet) ? done : not).push(p.name); } }
     finally { updating = false; }
-    if (!quiet && done > 1) toast(`Updated ${done} apps.`);
+    if (!quiet && done.length + not.length > 1) toast([done.length ? `Updated ${done.length === 1 ? done[0] : done.length + ' apps'}.` : '', not.length ? `Couldn't update ${not.join(', ')}. Try again.` : ''].filter(Boolean).join(' '));
     return done;
   }
   // Recent releases across every Zenith app, newest first
@@ -203,8 +206,9 @@
 
   // ---- Home ----
   let cat = '';
+  const NOLIST = `<div class="empty">Couldn't load the Zenith apps. Check your connection and open Hub again.</div>`;
   function home() {
-    if (!catalog) { view.innerHTML = `<div class="empty">Couldn't load the Zenith apps. Check your connection and open Hub again.</div>`; return; }
+    if (!catalog) { view.innerHTML = NOLIST; return; }
     const ps = catalog.products.filter((p) => !p.hidden), yes = ps.filter(available), no = ps.filter((p) => !available(p) && !p.comingSoon), dev = ps.filter((p) => p.comingSoon);
     const cats = [...new Set(ps.filter((p) => !p.comingSoon).map((p) => p.category))];
     const chips = `<nav class="cats">${[['', 'For you'], ...cats.map((c) => [c, c]), ...(dev.length ? [['dev', 'In development']] : [])].map(([k, l]) => `<button class="cat${cat === k ? ' on' : ''}" data-act="cat" data-cat="${esc(k)}">${esc(l)}</button>`).join('')}</nav>`;
@@ -236,7 +240,7 @@
     const draw = () => {
       const q = query.trim().toLowerCase();
       const all = (catalog?.products || []).filter((p) => !p.hidden && (!q || `${p.name} ${p.tagline} ${p.category} ${p.about}`.toLowerCase().includes(q)));
-      $('#results').innerHTML = all.length ? `<div class="list">${all.map((p) => row(p, true)).join('')}</div>` : `<div class="empty">No Zenith app matches "${esc(query)}".</div>`;
+      $('#results').innerHTML = all.length ? `<div class="list">${all.map((p) => row(p, true)).join('')}</div>` : !catalog ? NOLIST : `<div class="empty">No Zenith app matches "${esc(query)}".</div>`;
     };
     $('#q').addEventListener('input', (e) => { query = e.target.value; draw(); });
     draw(); if (!document.body.classList.contains('tv')) setTimeout(() => $('#q')?.focus(), 0);
@@ -249,7 +253,7 @@
     view.innerHTML = `<h1 class="ptitle">Library</h1>
       ${acct.token ? '' : `<div class="note">Apps you get on this ${DEVICE_WORD[platform()]} show up here. <button class="link" data-act="signin">Sign in</button> to see them on every device.</div>`}
       ${ups.length ? head(`Updates (${ups.length})`, '', updAll(upAll.length)) + `<div class="list">${ups.map((p) => row(p, true)).join('')}</div>` : ''}
-      ${head('Your apps')}${mine.length ? `<div class="list">${mine.map((p) => `<div class="lrow" data-open="${p.id}" tabindex="0" role="button">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${onDevice(p) ? `${here[p.id] ? 'v' + esc(here[p.id]) + ' · ' : ''}On this ${DEVICE_WORD[platform()]}` : `${lib[p.id].version ? 'v' + esc(lib[p.id].version) + ' · ' : ''}${PLATFORMS[lib[p.id].platform] || ''} · got ${ago(lib[p.id].at)}`}</span></span>${action(p)}</div>`).join('')}</div>` : `<div class="empty">Nothing yet. Apps you get from Hub land here.</div>`}`;
+      ${head('Your apps')}${mine.length ? `<div class="list">${mine.map((p) => `<div class="lrow" data-open="${p.id}" tabindex="0" role="button">${ball(p)}<span class="meta"><b>${esc(p.name)}</b><span class="line">${onDevice(p) ? `${here[p.id] ? 'v' + esc(here[p.id]) + ' · ' : ''}On this ${DEVICE_WORD[platform()]}` : `${lib[p.id].version ? 'v' + esc(lib[p.id].version) + ' · ' : ''}${PLATFORMS[lib[p.id].platform] || ''} · got ${ago(lib[p.id].at)}`}</span></span>${action(p)}</div>`).join('')}</div>` : !catalog ? NOLIST : `<div class="empty">Nothing yet. Apps you get from Hub land here.</div>`}`;
   }
 
   // ---- You ----
@@ -277,8 +281,8 @@
       <button class="round" data-act="back" aria-label="Back">${svg('back')}</button>
       <div class="ahead">${ball(p)}<div><h1>${esc(p.name)}</h1><div class="by">glitch</div>${d?.label && d.label !== p.name ? `<div class="part">Installs the ${esc(d.label)}, the part of ${esc(p.name)} that runs on your device</div>` : ''}${p.comingSoon ? '<div class="by">In development</div>' : ''}</div></div>
       <div class="astats">
-        <div><b>${p.version ? 'v' + esc(p.version) : '–'}</b><span>Version</span></div>
-        <div><b>${esc(d?.size || (p.web ? 'Web' : '–'))}</b><span>${d ? 'Download' : 'Size'}</span></div>
+        <div><b>${p.version ? 'v' + esc(p.version) : p.comingSoon ? 'Not yet' : 'None'}</b><span>Version</span></div>
+        <div><b>${esc(d?.size || (p.web ? 'Web' : p.comingSoon ? 'Not yet' : 'None'))}</b><span>${d ? 'Download' : 'Size'}</span></div>
         <div><b>${esc(p.category)}</b><span>Category</span></div>
         <div><b>${plats.length || (p.web ? 1 : 0)}</b><span>${plats.length === 1 ? 'Platform' : 'Platforms'}</span></div>
       </div>
@@ -392,9 +396,10 @@
     // The button turns into the progress bar: a glowing fill that grows, a light sweep across it, and size and speed
     const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
     prog.set(p.id, { pct: 0, title: 'Starting download', sub: '', inst: false }); paint(p.id);
-    let t0 = performance.now(), g0 = 0, speed = 0;
+    let t0 = performance.now(), g0 = 0, speed = 0, ok = false;
     const off = await T.event.listen('dl', (e) => {
-      if (e.payload.id !== p.id || !e.payload.total) return;
+      if (e.payload.id !== p.id) return;
+      if (!e.payload.total) { const s = prog.get(p.id); if (s && !s.inst) { s.title = 'Downloading'; s.sub = `${mb(e.payload.got)} MB`; paint(p.id); } return; } // the size isn't known
       const { got, total } = e.payload, pct = Math.min(100, Math.round(got / total * 100)), now = performance.now();
       if (now - t0 > 500) { speed = speed ? speed * .6 + (got - g0) / ((now - t0) / 1000) * .4 : (got - g0) / ((now - t0) / 1000); t0 = now; g0 = got; }
       { const s = prog.get(p.id); if (!s) return;
@@ -410,8 +415,9 @@
       if (android) {
         // Android asks the user to confirm the install
         const r = window.HubAndroid.install(path);
-        if (r === 'permission') toast(`Allow Zenith Hub to install apps (Android just opened that setting), then press Get again.`);
+        if (r === 'permission') toast(`Allow Zenith Hub to install apps (Android just opened that setting), then press the button again.`);
         else if (r !== 'ok') toast(`Couldn't open the installer for ${p.name}.`);
+        ok = r === 'ok';
       } else {
         // Install quietly: no setup windows, the button shows it working, then it's ready to open
         const f = FIND.find((x) => x.id === p.id) || { id: p.id };
@@ -419,6 +425,7 @@
         let how = '';
         try { how = await invoke('install', { path, hint: { id: f.id, path: '', names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } }); }
         catch (e) { toast(`${String(e?.message || e)} Opening the installer instead.`); await T.opener.openPath(path).catch(() => T.opener.revealItemInDir(path).catch(() => {})); }
+        ok = !!how;
         if (how === 'installed' && !quiet) toast(`${p.name} is installed.`);
         if (how === 'portable' && !quiet) toast(`${p.name} is ready. It runs without installing, so Open starts it from where Hub saved it.`);
         await scan();
@@ -431,6 +438,7 @@
       for (const ms of [15000, 60000]) setTimeout(() => scan().then(() => { if (!busy.size) go(route, false); }), ms);
       buttons().forEach((b) => { b.disabled = false; b.classList.remove('dling', 'installing'); b.textContent = b.dataset.label || 'Get'; });
     }
+    return ok;
   }
   const open = (url) => T ? T.opener.openUrl(url).catch(() => toast("Couldn't open the link.")) : window.open(url, '_blank');
 
@@ -441,7 +449,7 @@
       if (window.HubAndroid?.launch) { if (!(f.android && window.HubAndroid.launch(f.android))) throw new Error('notfound'); }
       else await invoke('launch', { hint: { id: f.id, path: lib[p.id]?.path || '', names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } });
       toast(`Opening ${p.name}`);
-    } catch { toast(`Hub couldn't find ${p.name}'s program to open. Open it from your Start menu or where you saved it.`); }
+    } catch { toast(`Hub couldn't find ${p.name} to open it. Open it from ${{ windows: 'your Start menu or where you saved it', mac: 'your Applications folder', linux: 'your app menu or where you saved it' }[detected] || 'your apps'}.`); }
   }
 
   // ---- Uninstall ----
@@ -464,7 +472,7 @@
           toast(r === 'done' ? `${p.name} was uninstalled.` : `${p.name}'s uninstaller is open.`);
         }
       } catch (err) { return toast(String(err?.message || err || "Couldn't uninstall it.")); }
-      const again = () => scan().then(() => { delete lib[p.id]; saveLib(); if (acct.token) accCall('/hub/library', { method: 'POST', body: { id: p.id, remove: true } }).catch(() => {}); go(route, false); });
+      const again = () => scan().then(() => { if (onDevice(p)) return go(route, false); /* still here: it was called off, or isn't done yet */ delete lib[p.id]; saveLib(); if (acct.token) accCall('/hub/library', { method: 'POST', body: { id: p.id, remove: true } }).catch(() => {}); go(route, false); });
       setTimeout(again, 8000); setTimeout(again, 25000);
     };
   }
@@ -495,7 +503,7 @@
     $('#send').onclick = async () => {
       $('#send').disabled = true;
       try {
-        const r = await fetch(API + '/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: p.id, platform: platform(), specs: s, note: $('#note').value }) });
+        const r = await reach(API + '/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: p.id, platform: platform(), specs: s, note: $('#note').value }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || 'The request didn\'t go through. Try again later.');
         closeSheet(); toast(`Request sent. Thanks, the developer will see you want ${p.name} on ${PLATFORMS[platform()]}.`);
@@ -684,8 +692,8 @@
       let open = true; try { open = await invoke('running', { hint: { id: f.id, path: '', names: f.names || [], dirs: f.dirs || [], procs: f.procs || [] } }); } catch {}
       if (!open) list.push(p);
     }
-    const n = await updateAll(list, true);
-    if (n) { toast(`Updated ${list.map((p) => p.name).join(', ')} in the background.`); go(route, false); } else badge();
+    const done = await updateAll(list, true);
+    if (done?.length) { toast(`Updated ${done.join(', ')} in the background.`); go(route, false); } else badge();
   }
   setInterval(autoUpdate, 4 * 3600e3);
 
