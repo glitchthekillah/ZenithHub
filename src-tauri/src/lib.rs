@@ -292,10 +292,18 @@ fn device() -> Device {
 #[derive(Clone, Serialize)]
 struct Progress { id: String, got: u64, total: u64 }
 
+// Only Zenith's own downloads: what Hub fetches gets installed, so a tampered app list can't send it anywhere else
+fn ours(url: &str) -> bool {
+    let Ok(u) = reqwest::Url::parse(url) else { return false };
+    let host = u.host_str().unwrap_or("");
+    let site = |d: &str| host == d || host.strip_suffix(d).map(|x| x.ends_with('.')).unwrap_or(false);
+    u.scheme() == "https" && u.port().is_none() && ((host == "github.com" && u.path().starts_with("/glitchthekillah/")) || site("zenithapp.dev") || site("glitchthekillah.com"))
+}
+
 // Downloads one file into Downloads (Android: the app's cache, where the installer can read it). Returns its path.
 #[tauri::command]
 async fn download(app: tauri::AppHandle, id: String, url: String, name: String) -> Result<String, String> {
-    if !url.starts_with("https://") { return Err("Only https downloads.".into()); }
+    if !ours(&url) { return Err("That download isn't from Zenith, so Hub won't fetch it.".into()); }
     let safe: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || "._- ".contains(*c)).collect();
     if safe.is_empty() || safe.starts_with('.') { return Err("Bad file name.".into()); }
     // Nothing lands in Downloads: installers go to Hub's own cache (deleted once installed), portable apps and
@@ -311,7 +319,7 @@ async fn download(app: tauri::AppHandle, id: String, url: String, name: String) 
     tokio::fs::create_dir_all(&dir).await.map_err(|e| e.to_string())?;
     let path = dir.join(&safe);
     let part = dir.join(format!("{safe}.part"));
-    let res = reqwest::Client::builder().user_agent("ZenithHub").build().map_err(|e| e.to_string())?
+    let res = reqwest::Client::builder().user_agent("ZenithHub").https_only(true).build().map_err(|e| e.to_string())?
         .get(&url).send().await.map_err(|e| format!("Couldn't start the download ({e})."))?;
     if !res.status().is_success() { return Err(format!("The download failed (HTTP {}).", res.status().as_u16())); }
     let total = res.content_length().unwrap_or(0);
@@ -351,4 +359,15 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![device, download, installed, uninstall, launch, install, running])
         .run(tauri::generate_context!())
         .expect("error while running Zenith Hub");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ours;
+    #[test] fn zenith_downloads_go_through() {
+        for u in ["https://github.com/glitchthekillah/ZenithClipper/releases/download/v1.0.25/ZenithClipper_1.0.25_x64-setup.exe", "https://libra.zenithapp.dev/download/ZenithTracker.exe", "https://accounts.glitchthekillah.com/x"] { assert!(ours(u), "{u}"); }
+    }
+    #[test] fn nothing_else_does() {
+        for u in ["http://libra.zenithapp.dev/a.exe", "https://github.com/someone/x/a.exe", "https://github.com/glitchthekillah/../someone/a.exe", "https://github.com/glitchthekillah/%2e%2e/someone/a.exe", "https://github.com@evil.example/glitchthekillah/a.exe", "https://evilzenithapp.dev/a.exe", "https://zenithapp.dev.evil.example/a.exe", "https://libra.zenithapp.dev:8443/a.exe", "file:///c:/a.exe", ""] { assert!(!ours(u), "{u}"); }
+    }
 }
