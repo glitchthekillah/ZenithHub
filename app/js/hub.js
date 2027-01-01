@@ -511,11 +511,11 @@
   }
 
   // ---- Screenshot viewer: full size, left/right through them ----
-  function viewer(p, i) {
+  function viewer(p, i, back) {
     const n = p.shots.length; i = (i + n) % n;
     sheet(`<div class="viewer"><img src="${esc(p.shots[i])}" alt=""><div class="end">${n > 1 ? `<button class="btn quiet" id="v-prev">Previous</button><span class="count">${i + 1} / ${n}</span><button class="btn quiet" id="v-next">Next</button>` : ''}<button class="btn" data-act="close">Close</button></div></div>`);
     $('#sheet .box').classList.add('wide');
-    if (n > 1) { $('#v-prev').onclick = () => viewer(p, i - 1); $('#v-next').onclick = () => viewer(p, i + 1); }
+    if (n > 1) { $('#v-prev').onclick = () => viewer(p, i - 1, true); $('#v-next').onclick = () => viewer(p, i + 1); setTimeout(() => $(back ? '#v-prev' : '#v-next')?.focus(), 0); }
   }
 
   // ---- Effects: the sky drops to lighter effects when the device struggles (fps guard), or by choice ----
@@ -581,7 +581,7 @@
     if (el.hidden) lastFocus = document.activeElement;
     el.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; el.hidden = false;
     fancySelects(el);
-    setTimeout(() => el.querySelector('select, textarea, .btn:not([disabled])')?.focus(), 0);
+    setTimeout(() => el.querySelector('.ddbtn, textarea, .btn:not([disabled])')?.focus(), 0);
   }
   // Hub-styled dropdowns: the real <select> stays (hidden) so the code reading it doesn't change
   function fancySelects(root) {
@@ -660,9 +660,14 @@
       if (!$('#gate').hidden) { e.preventDefault(); return closeGate(); }
       if (route !== 'home') { e.preventDefault(); return history.back(); }
     }
+    const over = !$('#sheet').hidden ? $('#sheet') : !$('#gate').hidden ? $('#gate') : null;
+    if (e.key === 'Tab' && over) { // stays inside what is open
+      const l = [...over.querySelectorAll('button:not([disabled]), input, textarea')].filter((x) => x.offsetParent), i = l.indexOf(document.activeElement);
+      if (l.length) { e.preventDefault(); l[(i + (e.shiftKey ? (i < 0 ? 0 : -1) : 1) + l.length) % l.length].focus(); } return;
+    }
     const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (!dir || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && dir[0]) return;
-    const scope = $('#sheet').hidden ? document : $('#sheet');
+    const scope = over || document;
     const items = [...scope.querySelectorAll('button:not([disabled]), input, select, textarea')].filter((el) => el.offsetParent);
     const cur = document.activeElement;
     if (!items.includes(cur)) { items[0]?.focus(); e.preventDefault(); return; }
