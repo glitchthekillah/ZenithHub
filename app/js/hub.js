@@ -307,7 +307,7 @@
       <button class="btn wide" id="ggo">Sign in</button></form>
       <button class="btn wide quiet" data-act="skip">${first ? 'Continue without signing in' : 'Not now'}</button>
       <button class="link" data-act="newacct">Make a Zenith account</button></div>`;
-    el.hidden = false; setTimeout(() => $('#gwho').focus(), 0);
+    barRoom(); el.hidden = false; setTimeout(() => $('#gwho').focus(), 0);
     $('#gform').onsubmit = async (e) => {
       e.preventDefault(); const b = $('#ggo'); b.disabled = true; b.textContent = 'Signing in';
       try { await signIn($('#gwho').value.trim(), $('#gpw').value, $('#gcode').hidden ? '' : $('#gcode').value.trim()); closeGate(); toast(`Signed in as ${who()}.`); go(route, false); }
@@ -585,9 +585,11 @@
 
   // ---- Sheets and toasts ----
   let lastFocus = null;
+  // Only a page that has a scrollbar keeps room for it behind a box: a short page would move aside
+  const barRoom = () => { const h = document.documentElement; h.classList.toggle('bar-on', h.scrollHeight > h.clientHeight); };
   function sheet(html) {
     const el = $('#sheet');
-    if (el.hidden) lastFocus = document.activeElement;
+    if (el.hidden) { lastFocus = document.activeElement; barRoom(); }
     el.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`; el.hidden = false;
     fancySelects(el);
     setTimeout(() => el.querySelector('.ddbtn, textarea, .btn:not([disabled])')?.focus(), 0);

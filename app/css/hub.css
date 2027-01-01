@@ -6,7 +6,8 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 /* the page behind something open stays where it is */
-html:has(.sheet:not([hidden]), .gate:not([hidden])) { overflow: hidden; scrollbar-gutter: stable; }
+html:has(.sheet:not([hidden]), .gate:not([hidden])) { overflow: hidden; }
+html.bar-on:has(.sheet:not([hidden]), .gate:not([hidden])) { scrollbar-gutter: stable; }
 html, body { margin: 0; height: 100%; background: transparent; color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
