@@ -360,7 +360,11 @@
     if (JSON.stringify(here) !== before && !busy.size && $('#sheet').hidden) go(route, false);
   }
   addEventListener('focus', rescan);
-  addEventListener('popstate', (e) => go(e.state?.r || 'home', false));
+  addEventListener('popstate', (e) => {
+    // Back with something open closes that and stays on the page
+    if (!$('#sheet').hidden || !$('#gate').hidden) { $('#sheet').hidden ? closeGate() : closeSheet(); return history.pushState({ r: route }, ''); }
+    go(e.state?.r || 'home', false);
+  });
 
   // ---- Getting an app ----
   const busy = new Set();
