@@ -220,7 +220,7 @@
     const feat = (yes.filter((p) => p.shots?.length).length ? yes.filter((p) => p.shots?.length) : ps.filter((p) => p.shots?.length)).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
     const word = DEVICE_WORD[platform()];
     const ups = updates();
-    const upBar = ups.length ? `<div class="selfup" style="${tint(ups[0])}">${ball(ups[0])}<div><b>${ups.length === 1 ? `${esc(ups[0].name)} ${esc(ups[0].version)} is out` : `${ups.length} updates ready`}</b><small>${esc(ups.map((p) => p.name).join(', '))}</small></div>${ups.length === 1 ? `<button class="btn" data-act="get" data-id="${ups[0].id}">Update</button>` : '<button class="btn" data-act="updall">Update all</button>'}</div>` : '';
+    const upBar = ups.length ? `<div class="selfup" style="${tint(ups[0])}">${ball(ups[0])}<div><b>${ups.length === 1 ? `${esc(ups[0].name)} ${esc(ups[0].version)} is out` : `${ups.length} updates ready`}</b><small>${esc(ups.length === 1 ? 'You have ' + (here[ups[0].id] || lib[ups[0].id]?.version) : ups.map((p) => p.name).join(', '))}</small></div>${ups.length === 1 ? `<button class="btn" data-act="get" data-id="${ups[0].id}">Update</button>` : '<button class="btn" data-act="updall">Update all</button>'}</div>` : '';
     view.innerHTML = `${selfBar()}${upBar}${chips}
       ${feat.length ? `<section class="hero2">${feat.map((p, i) => `<div class="hslide${i ? '' : ' on'}" style="${tint(p)}" aria-hidden="${i ? 'true' : 'false'}">
         <img class="hart" src="${esc(p.shots[0])}" alt="" draggable="false">
@@ -333,7 +333,7 @@
     document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (TABS.includes(r) ? r : 'home')));
     document.body.classList.toggle('inapp', !TABS.includes(r));
     window.scrollTo(0, same && !push ? y : 0); // redrawn where you are: you keep your place
-    if (document.body.classList.contains('tv')) setTimeout(() => $('#view .btn, #view .lrow, #view .round, #view .banner')?.focus(), 0);
+    if (document.body.classList.contains('tv') && $('#sheet').hidden && $('#gate').hidden) setTimeout(() => $('#view .btn, #view .lrow, #view .round, #view .banner')?.focus(), 0);
   }
   // The featured hero: one app at a time, turns every 7 seconds (not while you point at it), swipe on phones
   let heroAt = 0, heroTimer = 0;
@@ -629,7 +629,7 @@
         case 'uninstall': return p && removeSheet(p);
         case 'launch': return p && openApp(p);
         case 'home': return go('home');
-        case 'back': return history.length > 1 ? history.back() : go('home');
+        case 'back': if (e.detail > 1) return; /* a double click goes back once */ return history.length > 1 ? history.back() : go('home');
         case 'cat': cat = act.dataset.cat; return home();
         case 'more': cat = ''; return go('search');
         case 'signin': return gate(false);
