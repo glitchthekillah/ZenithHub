@@ -326,6 +326,15 @@ void main(){ vec2 fc=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
     if (!pg) { const c = document.createElement('canvas'); c.width = PW; c.height = PH; pg = c.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true }); if (!pg) return; pbuf = pg.createBuffer(); pg.bindBuffer(pg.ARRAY_BUFFER, pbuf); pg.bufferData(pg.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), pg.STATIC_DRAW); }
     prun = true; requestAnimationFrame(ptick);
   }, 500);
+  // The graphics card can let go of it (sleep, a driver update): set up again when it's back
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); document.body.classList.remove('liquid'); });
+  cv.addEventListener('webglcontextrestored', () => {
+    for (const k in progs) delete progs[k];
+    pr = build(style); if (!pr) return; gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+    seedUp(); upload(cur); ur = U('r'); ut = U('t'); um = U('m'); size(); document.body.classList.add('liquid'); frame(); kick();
+  });
   document.addEventListener('visibilitychange', () => { tick = performance.now(); kick(); });
   addEventListener('focus', kick); addEventListener('blur', kick);
   addEventListener('zenith-focus', kick); addEventListener('zenith-blur', kick);
