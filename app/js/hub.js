@@ -321,13 +321,14 @@
   let route = 'home';
   const TABS = ['home', 'search', 'lib', 'you'];
   function go(r, push = true) {
+    const same = r === route, y = window.scrollY;
     route = r;
-    if (push) history.pushState({ r }, '');
+    if (push && !same) history.pushState({ r }, '');
     ({ home, search, lib: library, you }[r] || (() => detail(r.slice(4))))();
     requestAnimationFrame(trimMore); badge();
     document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === (TABS.includes(r) ? r : 'home')));
     document.body.classList.toggle('inapp', !TABS.includes(r));
-    view.scrollTop = 0; window.scrollTo(0, 0);
+    window.scrollTo(0, same && !push ? y : 0); // redrawn where you are: you keep your place
     if (document.body.classList.contains('tv')) setTimeout(() => $('#view .btn, #view .lrow, #view .round, #view .banner')?.focus(), 0);
   }
   // The featured hero: one app at a time, turns every 7 seconds (not while you point at it), swipe on phones
@@ -353,11 +354,12 @@
   addEventListener('resize', () => document.querySelectorAll('.carousel').forEach(edges));
   new MutationObserver(() => document.querySelectorAll('.carousel').forEach(edges)).observe(document.getElementById('view'), { childList: true });
   let rescanning = false;
-  addEventListener('focus', async () => {
+  async function rescan() {
     if (rescanning || !catalog) return; rescanning = true;
     const before = JSON.stringify(here); await scan(); rescanning = false;
     if (JSON.stringify(here) !== before && !busy.size && $('#sheet').hidden) go(route, false);
-  });
+  }
+  addEventListener('focus', rescan);
   addEventListener('popstate', (e) => go(e.state?.r || 'home', false));
 
   // ---- Getting an app ----
@@ -428,7 +430,7 @@
     } finally {
       off(); busy.delete(p.id); prog.delete(p.id);
       if (!busy.size) go(route, false);
-      for (const ms of [15000, 60000]) setTimeout(() => scan().then(() => { if (!busy.size) go(route, false); }), ms);
+      for (const ms of [15000, 60000]) setTimeout(rescan, ms);
       buttons().forEach((b) => { b.disabled = false; b.classList.remove('dling', 'installing'); b.textContent = b.dataset.label || 'Get'; });
     }
   }
