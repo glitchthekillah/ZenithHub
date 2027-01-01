@@ -594,7 +594,7 @@
       const close = () => { list.hidden = true; wrap.classList.remove('open'); };
       const openList = () => {
         list.innerHTML = [...sel.options].map((o, i) => `<button type="button" role="option" class="ddopt${i === sel.selectedIndex ? ' on' : ''}" data-i="${i}">${esc(o.text)}</button>`).join('');
-        list.hidden = false; wrap.classList.add('open'); list.querySelector('.on')?.focus();
+        list.hidden = false; wrap.classList.add('open'); list.scrollIntoView({ block: 'nearest' }); list.querySelector('.on')?.focus();
       };
       btn.onclick = (e) => { e.stopPropagation(); list.hidden ? openList() : close(); };
       list.onclick = (e) => { const o = e.target.closest('.ddopt'); if (!o) return; e.stopPropagation(); sel.selectedIndex = +o.dataset.i; label(); close(); btn.focus(); sel.dispatchEvent(new Event('change', { bubbles: true })); };
