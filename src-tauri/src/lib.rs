@@ -300,6 +300,11 @@ fn ours(url: &str) -> bool {
     u.scheme() == "https" && u.port().is_none() && ((host == "github.com" && u.path().starts_with("/glitchthekillah/")) || site("zenithapp.dev") || site("glitchthekillah.com"))
 }
 
+// What went wrong with a file, in words. 28 and 112 are "no space left" on Linux, Mac and Android, and on Windows
+fn disk(e: std::io::Error) -> String {
+    match e.raw_os_error() { Some(28) | Some(112) => "There's no room left on this device. Free some space and try again.".into(), _ => format!("Hub couldn't save the download ({e}).") }
+}
+
 // Downloads one file into Downloads (Android: the app's cache, where the installer can read it). Returns its path.
 #[tauri::command]
 async fn download(app: tauri::AppHandle, id: String, url: String, name: String) -> Result<String, String> {
@@ -320,19 +325,19 @@ async fn download(app: tauri::AppHandle, id: String, url: String, name: String) 
     let path = dir.join(&safe);
     let part = dir.join(format!("{safe}.part"));
     let res = reqwest::Client::builder().user_agent("ZenithHub").https_only(true).build().map_err(|e| e.to_string())?
-        .get(&url).send().await.map_err(|e| format!("Couldn't start the download ({e})."))?;
-    if !res.status().is_success() { return Err(format!("The download failed (HTTP {}).", res.status().as_u16())); }
+        .get(&url).send().await.map_err(|_| "Couldn't start the download. Check your connection and try again.".to_string())?;
+    if !res.status().is_success() { return Err(format!("The download page answered with an error ({}). Try again later.", res.status().as_u16())); }
     let total = res.content_length().unwrap_or(0);
-    let mut file = tokio::fs::File::create(&part).await.map_err(|e| e.to_string())?;
+    let mut file = tokio::fs::File::create(&part).await.map_err(disk)?;
     let mut stream = res.bytes_stream();
     let (mut got, mut last) = (0u64, 0u64);
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(|e| format!("The download stopped ({e})."))?;
-        file.write_all(&chunk).await.map_err(|e| e.to_string())?;
+        let chunk = chunk.map_err(|_| "The download stopped partway. Check your connection and try again.".to_string())?;
+        file.write_all(&chunk).await.map_err(disk)?;
         got += chunk.len() as u64;
         if got - last > 256 * 1024 || got == total { last = got; let _ = app.emit("dl", Progress { id: id.clone(), got, total }); }
     }
-    file.flush().await.map_err(|e| e.to_string())?;
+    file.flush().await.map_err(disk)?;
     drop(file);
     let _ = tokio::fs::remove_file(&path).await;
     tokio::fs::rename(&part, &path).await.map_err(|e| e.to_string())?;
